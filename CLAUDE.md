@@ -11,7 +11,7 @@ Spec: `docs/PRD.md` (user stories US-01..US-04 are Must; US-04 not built yet). P
   Prisma is pinned to 6.19.x on purpose: `npm install prisma` (tag `latest`) currently installs a 8.0 release candidate. Do not upgrade.
 - Validation: zod 4 (server side, in `server/src/schemas/`)
 - Monorepo: npm workspaces `client` and `server`; `concurrently` runs both in dev.
-- Lint: oxlint (root). Tests: not set up yet (Session 4).
+- Lint: oxlint (root). Tests: Vitest, Supertest, Testing Library, Playwright. CI: `.github/workflows/ci.yml`.
 
 ## Commands (run from the repo root)
 - Install:        `npm install`
@@ -25,7 +25,10 @@ Spec: `docs/PRD.md` (user stories US-01..US-04 are Must; US-04 not built yet). P
 - Lint:           `npm run lint`
 - Type check:     `npm run typecheck`
 - Build:          `npm run build`
-- Test:           not set up yet (Session 4) – do not invent `npm test`.
+- Test (unit + API): `npm test`   (server: `server/tests/`, client: `client/src/**/*.test.tsx`)
+- Test one file:  `npm test -w server -- tests/claims.test.ts`
+- E2E:            `npm run test:e2e`   (first time: `npx playwright install chromium`)
+- E2E with UI:    `npx playwright test --ui`
 - DB browser:     `cd server && npx prisma studio`
 
 ## Folder structure
@@ -55,6 +58,13 @@ docs/                      PRD, problem statement, notes/us-XX.md
 - TypeScript strict mode. No `any` unless a comment explains why.
 - The client calls relative `/api/...` URLs; Vite proxies `/api` to the server. Never hard-code `http://localhost:3000` in the client.
 - Files: kebab-case in `server/`, PascalCase for React components.
+
+## Testing rules
+- Never change, skip or delete tests to make them pass without asking. If a test looks wrong, stop and explain.
+- Never hard-code values from test data in application code.
+- Tests use `server/prisma/test.db` (E2E: `e2e.db`), never `dev.db`.
+- Use role/label locators in E2E, not CSS classes.
+- After generating code through a script, re-read regexes: a lost backslash (`/s+/` for `/s+/`) passed manual checks.
 
 ## Workflow rules
 - Always show a plan and the list of files before writing code. Wait for approval.

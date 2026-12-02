@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "typescript", "oxc"],
-  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "server/prisma/migrations/**"],
+  "ignorePatterns": ["**/dist/**", "playwright-report/**", "test-results/**", "**/node_modules/**", "server/prisma/migrations/**"],
   "rules": {
     "no-console": ["warn", { "allow": ["error", "info"] }],
     "react/rules-of-hooks": "error",

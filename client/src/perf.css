@@ -61,3 +61,7 @@ html.scrolling button.big::after { animation-play-state: paused; }
 @keyframes depth-mid { to { transform: translateY(110px); } }
 @keyframes depth-text { to { transform: translateY(110px); opacity: 0; } }
 @keyframes depth-photos { to { transform: translateY(-220px); } }
+
+/* the light sweep on the main button gets its own layer, so the button is not repainted */
+button.big::after { will-change: transform; }
+html.scrolling .marquee-track { animation-play-state: paused; }

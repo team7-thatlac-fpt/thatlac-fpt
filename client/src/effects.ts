@@ -2,29 +2,23 @@ import { type PointerEvent, useEffect, useRef, useState } from 'react'
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
-// How far each layer moves: [selector, pixels per mouse x, per mouse y, per scrolled pixel]
-const DEPTHS: [string, number, number, number][] = [
-  ['.sky', 0, 0, 0.35],
-  ['.stars', -8, 0, 0.45],
-  ['.glow', -22, 0, 0.25],
-  ['.far', -10, 0, 0.22],
-  ['.mid', -20, 0, 0.12],
-  ['.near', -34, 0, 0.02],
-  ['.float-a', 26, 18, -0.18],
-  ['.float-b', 46, 30, -0.34],
-  ['.float-c', 62, 42, -0.5],
-  ['.hero-text', 0, 0, 0.12],
+// How far each photo follows the mouse: [selector, pixels per mouse x, pixels per mouse y]
+const DEPTHS: [string, number, number][] = [
+  ['.float-a', 18, 12],
+  ['.float-b', 32, 20],
+  ['.float-c', 46, 28],
 ]
 
-// Moves the layers with scroll and pointer, and pauses everything once the hero is out of sight.
+// Nudges the photos with the mouse and rests the animations once the hero is out of sight.
+// Scrolling needs no script: perf.css drives it with scroll timelines.
 export function useParallax<T extends HTMLElement>() {
   const ref = useRef<T>(null)
   useEffect(() => {
     const element = ref.current
     if (!element || reducedMotion() || !('IntersectionObserver' in window)) return
-    const layers = DEPTHS.flatMap(([selector, x, y, s]) => {
-      const node = element.querySelector<HTMLElement | SVGElement>(selector)
-      return node ? [{ node, x, y, s }] : []
+    const layers = DEPTHS.flatMap(([selector, x, y]) => {
+      const node = element.querySelector<HTMLElement>(selector)
+      return node ? [{ node, x, y }] : []
     })
     let frame = 0
     let visible = true
@@ -32,33 +26,24 @@ export function useParallax<T extends HTMLElement>() {
     let mouseY = 0
     const apply = () => {
       frame = 0
-      const scroll = Math.min(window.scrollY, 900)
-      for (const { node, x, y, s } of layers) {
-        node.style.translate = `${(mouseX * x).toFixed(1)}px ${(mouseY * y + scroll * s).toFixed(1)}px`
-      }
-    }
-    const schedule = () => {
-      if (!frame && visible) frame = requestAnimationFrame(apply)
+      for (const { node, x, y } of layers) node.style.translate = `${Math.round(mouseX * x)}px ${Math.round(mouseY * y)}px`
     }
     const onMove = (event: globalThis.PointerEvent) => {
-      if (event.pointerType !== 'mouse') return
+      if (!visible || event.pointerType !== 'mouse') return
       mouseX = (event.clientX / window.innerWidth) * 2 - 1
       mouseY = (event.clientY / window.innerHeight) * 2 - 1
-      schedule()
+      if (!frame) frame = requestAnimationFrame(apply)
     }
     const sight = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
       element.classList.toggle('offscreen', !visible)
-      schedule()
     })
     sight.observe(element)
-    window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('pointermove', onMove, { passive: true })
+    element.addEventListener('pointermove', onMove, { passive: true })
     return () => {
       cancelAnimationFrame(frame)
       sight.disconnect()
-      window.removeEventListener('scroll', schedule)
-      window.removeEventListener('pointermove', onMove)
+      element.removeEventListener('pointermove', onMove)
     }
   }, [])
   return ref

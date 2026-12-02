@@ -39,17 +39,32 @@ function Journey() {
   const [active, setActive] = useState(0)
 
   useEffect(() => {
-    const onScroll = () => {
-      const list = ref.current
-      if (!list) return
+    const list = ref.current
+    if (!list || !('IntersectionObserver' in window)) return
+    let frame = 0
+    const update = () => {
+      frame = 0
       const box = list.getBoundingClientRect()
       const progress = Math.min(1, Math.max(0, (window.innerHeight * 0.6 - box.top) / box.height))
-      list.style.setProperty('--progress', progress.toFixed(3))
+      list.style.setProperty('--progress', progress.toFixed(2))
       setActive(Math.min(JOURNEY.length - 1, Math.floor(progress * JOURNEY.length)))
     }
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    // listen to scrolling only while the journey is on screen
+    const sight = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        window.addEventListener('scroll', schedule, { passive: true })
+        schedule()
+      } else window.removeEventListener('scroll', schedule)
+    })
+    sight.observe(list)
+    return () => {
+      cancelAnimationFrame(frame)
+      sight.disconnect()
+      window.removeEventListener('scroll', schedule)
+    }
   }, [])
 
   return (

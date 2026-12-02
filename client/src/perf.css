@@ -30,3 +30,33 @@
 /* Sections far below the fold are not laid out or painted until they come close. */
 .home > .trust, .home > .band-tint, .home > .band-dark, .home > .faq { content-visibility: auto; contain-intrinsic-size: auto 700px; }
 .tags > .tag { content-visibility: auto; contain-intrinsic-size: auto 560px; }
+
+/* ---- second pass: the first screen ---- */
+/* No decorative loops on the large layers; only the three photos and the strip move by themselves. */
+.stars, .glow, button.big::after { animation: none; }
+button.big::after { display: none; }
+.hero h1, .hero .tally dd, :root[data-theme='light'] .hero h1, :root[data-theme='light'] .hero .tally dd { text-shadow: none; }
+.hero-text { opacity: 1; }
+.collage figure { transition: translate 0.35s ease-out; box-shadow: 0 14px 28px #1b215033; }
+.far, .mid, .near { translate: none; }
+.hero.offscreen, .hero.offscreen * { animation-play-state: running !important; }
+.hero.offscreen .collage figure { animation-play-state: paused !important; }
+.marquee { content-visibility: auto; contain-intrinsic-size: auto 117px; }
+.marquee a { box-shadow: none; }
+
+/* Scroll parallax run by the browser itself, off the main thread (where supported). */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sky { animation: depth-sky linear both; }
+    .far { animation: depth-far linear both; }
+    .mid { animation: depth-mid linear both; }
+    .hero-text { animation: depth-text linear both; }
+    .collage { animation: depth-photos linear both; }
+    .sky, .far, .mid, .hero-text, .collage { animation-timeline: scroll(root); animation-range: 0 900px; }
+  }
+}
+@keyframes depth-sky { to { transform: translateY(250px); } }
+@keyframes depth-far { to { transform: translateY(170px); } }
+@keyframes depth-mid { to { transform: translateY(90px); } }
+@keyframes depth-text { to { transform: translateY(110px); } }
+@keyframes depth-photos { to { transform: translateY(-170px); } }

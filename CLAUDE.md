@@ -1,0 +1,64 @@
+# CLAUDE.md
+
+## Project
+Thất Lạc FPT – a lost & found web app for FPT University students: finders post found items, owners search them and claim one by answering the finder's verification question.
+Spec: `docs/PRD.md` (user stories US-01..US-04 are Must). Problem: `docs/problem-statement.md`.
+
+## Stack
+- `client/`: React 19 + Vite + TypeScript (plain CSS, no UI library, no router yet)
+- `server/`: Node.js 22 + Express 5 + TypeScript, run with `tsx`
+- DB: Prisma ORM **6.x** + SQLite (`server/prisma/dev.db`). PostgreSQL from Session 9.
+  Prisma is pinned to 6.19.x on purpose: `npm install prisma` (tag `latest`) currently installs a 8.0 release candidate. Do not upgrade.
+- Validation: zod 4 (server side, in `server/src/schemas/`)
+- Monorepo: npm workspaces `client` and `server`; `concurrently` runs both in dev.
+- Lint: oxlint (root). Tests: not set up yet (Session 4).
+
+## Commands (run from the repo root)
+- Install:        `npm install`
+- Env file:       `cp server/.env.example server/.env`
+- DB migrate:     `npm run db:migrate`  (= `cd server && npx prisma migrate dev`)
+- New migration:  `cd server && npx prisma migrate dev --name <change>`
+- Dev (both):     `npm run dev`   # client http://localhost:5173, API http://localhost:3000
+- Dev server:     `npm run dev -w server`
+- Dev client:     `npm run dev -w client`
+- Lint:           `npm run lint`
+- Type check:     `npm run typecheck`
+- Build:          `npm run build`
+- Test:           not set up yet (Session 4) – do not invent `npm test`.
+- DB browser:     `cd server && npx prisma studio`
+
+## Folder structure
+```
+client/src/
+  main.tsx, App.tsx        entry + layout
+  pages/                   one file per page (FoundItemsPage.tsx)
+  components/              reusable UI pieces (FoundItemForm.tsx, FoundItemCard.tsx)
+  api/                     fetch helpers that call /api/* (foundItems.ts)
+  types.ts                 shared client types
+server/src/
+  index.ts                 starts the HTTP server (reads PORT)
+  app.ts                   creates the Express app (routes + error handler)
+  routes/                  one router per entity (found-items.ts)
+  schemas/                 zod schemas (found-item.ts)
+  lib/                     prisma client, answer hashing, helpers
+server/prisma/schema.prisma
+docs/                      PRD, problem statement, notes/us-XX.md
+```
+
+## Conventions
+- REST under `/api/<entities>` – plural, lowercase, kebab-case (`/api/found-items`).
+- Validation errors: HTTP 400 `{ "error": "<message>" }`. Not found: 404. Conflict (wrong state): 409.
+  Use the exact messages from the field table in `docs/PRD.md` §3.
+- Never return `finderContact` or `answerHash` from list/detail endpoints (PRD US-01 AC5).
+- Verification answers: normalise (trim, lowercase, remove Vietnamese diacritics, collapse spaces), then hash with `crypto.scrypt` + random salt. No new dependency for this.
+- TypeScript strict mode. No `any` unless a comment explains why.
+- The client calls relative `/api/...` URLs; Vite proxies `/api` to the server. Never hard-code `http://localhost:3000` in the client.
+- Files: kebab-case in `server/`, PascalCase for React components.
+
+## Workflow rules
+- Always show a plan and the list of files before writing code. Wait for approval.
+- Never commit to `main`. One user story = one branch (`feat/us-XX-<short-name>`) = one PR.
+- Never read, create or edit `.env`. Add new variables to `server/.env.example` instead.
+- Do not add npm dependencies without asking first and explaining why.
+- Only implement what is asked. List suggestions separately.
+- If something in the PRD is unclear, ask instead of guessing.

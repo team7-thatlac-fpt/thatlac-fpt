@@ -165,3 +165,10 @@
 
 /* keep white button text readable at night */
 :root[data-theme='dark'] button:not(.ghost):not(.link):not(.outline):not(.peek):not(.theme-toggle):not([role='tab']):not(.auth-submit):not(.big) { background: #c2410c; border-color: #c2410c; color: #fff; }
+
+/* floating theme button, bottom right */
+.theme-toggle { position: fixed; right: 22px; bottom: 22px; z-index: 30; width: 54px; height: 54px; font-size: 1.6rem; view-transition-name: theme-toggle; }
+.footer { padding-bottom: 5.5rem; }
+@media (max-width: 640px) {
+  .theme-toggle { right: 14px; bottom: 14px; width: 46px; height: 46px; font-size: 1.35rem; }
+}

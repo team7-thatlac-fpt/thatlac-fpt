@@ -75,15 +75,6 @@ function App() {
           ))}
         </nav>
         <div className="account">
-          <button
-            type="button"
-            className="theme-toggle"
-            aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
-            title={theme === 'light' ? 'Dark mode' : 'Light mode'}
-            onClick={(e) => toggle(e.clientX, e.clientY)}
-          >
-            <span aria-hidden="true">{theme === 'light' ? '☀' : '☾'}</span>
-          </button>
           {user ? (
             <>
               <span className="who">
@@ -141,6 +132,16 @@ function App() {
         Team 7, The Modern AI Software Developer. A student project, not an official FPT University service.{' '}
         <a href="/hero/CREDITS.md">Demo photo credits</a>
       </footer>
+
+      <button
+        type="button"
+        className="theme-toggle"
+        aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+        title={theme === 'light' ? 'Dark mode' : 'Light mode'}
+        onClick={(e) => toggle(e.clientX, e.clientY)}
+      >
+        <span aria-hidden="true">{theme === 'light' ? '☀' : '☾'}</span>
+      </button>
 
       {route.itemId !== null && (
         <ItemDetail

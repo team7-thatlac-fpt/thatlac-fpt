@@ -135,7 +135,7 @@ foundItemsRouter.post('/:id/claims', async (req, res) => {
     return res.status(409).json({ error: 'This item has already been returned' })
   }
 
-  const claimantContact = parsed.data.claimantContact.toLowerCase().replace(/s+/g, '')
+  const claimantContact = parsed.data.claimantContact.toLowerCase().replace(/\s+/g, '')
 
   // Save the attempt first, then count the failed ones before it. Requests sent in
   // parallel each see the earlier rows, so they cannot get extra guesses.

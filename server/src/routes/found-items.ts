@@ -1,8 +1,10 @@
 import { Router, type Response } from 'express'
-import type { ZodError } from 'zod'
-import { prisma } from '../lib/prisma.js'
+import type { Prisma } from '@prisma/client'
 import { hashAnswer, verifyAnswer } from '../lib/answer.js'
+import { sendValidationError } from '../lib/http.js'
+import { prisma } from '../lib/prisma.js'
 import { normalizeText } from '../lib/text.js'
+import { canManage, requireUser, type SessionUser } from '../middleware/auth.js'
 import {
   claimSchema,
   createFoundItemSchema,
@@ -13,7 +15,8 @@ import {
 
 export const foundItemsRouter = Router()
 
-const MAX_WRONG_ATTEMPTS = 3
+const MAX_WRONG_ATTEMPTS = 3 // per contact
+const MAX_WRONG_PER_ITEM_PER_DAY = 15 // so inventing new contacts does not help for long
 
 // Public fields only: finderContact and answerHash are never sent (PRD US-01 AC5).
 const publicFields = {
@@ -30,29 +33,46 @@ const publicFields = {
   returnedAt: true,
   createdAt: true,
   updatedAt: true,
+  ownerId: true,
+  photo: { select: { foundItemId: true } },
 } as const
 
-function sendValidationError(res: Response, error: ZodError) {
-  res.status(400).json({ error: error.issues[0]?.message ?? 'Invalid request' })
+type Row = Prisma.FoundItemGetPayload<{ select: typeof publicFields }>
+
+// Replaces internal columns with what the viewer needs to know.
+function present(user: SessionUser | undefined, { ownerId, photo, ...item }: Row) {
+  return { ...item, hasPhoto: photo !== null, canManage: canManage(user, ownerId) }
 }
+
+export async function findItems(user: SessionUser | undefined, where: Prisma.FoundItemWhereInput) {
+  const rows = await prisma.foundItem.findMany({
+    where,
+    select: publicFields,
+    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+  })
+  return rows.map((row) => present(user, row))
+}
+
+const loadItem = (id: number) => prisma.foundItem.findUnique({ where: { id }, select: publicFields })
 
 function sendNotFound(res: Response) {
   res.status(404).json({ error: 'Found item not found' })
 }
 
-// GET /api/found-items?q=&category=&status= – newest first
+function sendForbidden(res: Response) {
+  res.status(403).json({ error: 'Only the person who posted this item (or an admin) can do that' })
+}
+
+// GET /api/found-items?q=&category=&status=&mine= – newest first
 foundItemsRouter.get('/', async (req, res) => {
   const query = listQuerySchema.safeParse(req.query)
   if (!query.success) return sendValidationError(res, query.error)
-  const { q, category, status } = query.data
+  const { q, category, status, mine } = query.data
+  if (mine && !req.user) return res.status(401).json({ error: 'Please sign in first' })
 
-  const items = await prisma.foundItem.findMany({
-    where: { category, status },
-    select: publicFields,
-    orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-  })
+  const items = await findItems(req.user, { category, status, ownerId: mine ? req.user!.id : undefined })
 
-  // Filtered in JavaScript because SQLite cannot ignore Vietnamese diacritics.
+  // Filtered in JavaScript so Vietnamese diacritics can be ignored on any database.
   const search = normalizeText(q ?? '')
   if (search === '') return res.json(items)
   res.json(
@@ -69,74 +89,120 @@ foundItemsRouter.get('/:id', async (req, res) => {
   const id = idParamSchema.safeParse(req.params.id)
   if (!id.success) return sendValidationError(res, id.error)
 
-  const item = await prisma.foundItem.findUnique({ where: { id: id.data }, select: publicFields })
+  const item = await loadItem(id.data)
   if (!item) return sendNotFound(res)
-  res.json(item)
+  res.json(present(req.user, item))
 })
 
-// POST /api/found-items
-foundItemsRouter.post('/', async (req, res) => {
+// GET /api/found-items/:id/photo – the image itself (US-06)
+foundItemsRouter.get('/:id/photo', async (req, res) => {
+  const id = idParamSchema.safeParse(req.params.id)
+  if (!id.success) return sendValidationError(res, id.error)
+  const photo = await prisma.itemPhoto.findUnique({ where: { foundItemId: id.data } })
+  if (!photo) return res.status(404).json({ error: 'Photo not found' })
+  const [meta, data] = photo.dataUrl.split(',')
+  res.setHeader('Content-Type', meta.slice('data:'.length, meta.indexOf(';')))
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('Cache-Control', 'no-cache')
+  res.send(Buffer.from(data, 'base64'))
+})
+
+// POST /api/found-items – members and admins
+foundItemsRouter.post('/', requireUser, async (req, res) => {
   const parsed = createFoundItemSchema.safeParse(req.body ?? {})
   if (!parsed.success) return sendValidationError(res, parsed.error)
 
-  const { verificationAnswer, ...fields } = parsed.data
+  const { verificationAnswer, photo, ...fields } = parsed.data
   const item = await prisma.foundItem.create({
-    data: { ...fields, answerHash: hashAnswer(verificationAnswer) },
+    data: {
+      ...fields,
+      answerHash: hashAnswer(verificationAnswer),
+      ownerId: req.user!.id,
+      ...(photo ? { photo: { create: { dataUrl: photo } } } : {}),
+    },
     select: publicFields,
   })
-  res.status(201).json(item)
+  res.status(201).json(present(req.user, item))
 })
 
-// PUT /api/found-items/:id – full update; an empty answer keeps the current one
-foundItemsRouter.put('/:id', async (req, res) => {
+// Loads the item and checks the signed-in user may change it; answers the request otherwise.
+async function manageable(res: Response, user: SessionUser, id: number) {
+  const item = await prisma.foundItem.findUnique({ where: { id }, select: { ownerId: true } })
+  if (!item) {
+    sendNotFound(res)
+    return false
+  }
+  if (!canManage(user, item.ownerId)) {
+    sendForbidden(res)
+    return false
+  }
+  return true
+}
+
+// PUT /api/found-items/:id – full update; an empty contact or answer keeps the current one
+foundItemsRouter.put('/:id', requireUser, async (req, res) => {
   const id = idParamSchema.safeParse(req.params.id)
   if (!id.success) return sendValidationError(res, id.error)
 
   const parsed = updateFoundItemSchema.safeParse(req.body ?? {})
   if (!parsed.success) return sendValidationError(res, parsed.error)
+  if (!(await manageable(res, req.user!, id.data))) return
 
-  const existing = await prisma.foundItem.findUnique({ where: { id: id.data }, select: { id: true } })
-  if (!existing) return sendNotFound(res)
-
-  const { verificationAnswer, finderContact, ...fields } = parsed.data
+  const { verificationAnswer, finderContact, photo, ...fields } = parsed.data
+  if (photo === null) await prisma.itemPhoto.deleteMany({ where: { foundItemId: id.data } })
   const item = await prisma.foundItem.update({
     where: { id: id.data },
     data: {
       ...fields,
       ...(finderContact ? { finderContact } : {}),
       ...(verificationAnswer ? { answerHash: hashAnswer(verificationAnswer) } : {}),
+      ...(photo ? { photo: { upsert: { create: { dataUrl: photo }, update: { dataUrl: photo } } } } : {}),
     },
     select: publicFields,
   })
-  res.json(item)
+  res.json(present(req.user, item))
 })
 
 // POST /api/found-items/:id/return – the finder hands the item over (US-04)
-foundItemsRouter.post('/:id/return', async (req, res) => {
+foundItemsRouter.post('/:id/return', requireUser, async (req, res) => {
   const id = idParamSchema.safeParse(req.params.id)
   if (!id.success) return sendValidationError(res, id.error)
+  if (!(await manageable(res, req.user!, id.data))) return
 
   // Only an open item can change, in one statement, so two requests cannot both succeed.
   const result = await prisma.foundItem.updateMany({
     where: { id: id.data, status: 'open' },
     data: { status: 'returned', returnedAt: new Date() },
   })
-  const item = await prisma.foundItem.findUnique({ where: { id: id.data }, select: publicFields })
-  if (!item) return sendNotFound(res)
   if (result.count === 0) {
     return res.status(409).json({ error: 'This item has already been returned' })
   }
-  res.json(item)
+  res.json(present(req.user, (await loadItem(id.data))!))
 })
 
 // DELETE /api/found-items/:id
-foundItemsRouter.delete('/:id', async (req, res) => {
+foundItemsRouter.delete('/:id', requireUser, async (req, res) => {
   const id = idParamSchema.safeParse(req.params.id)
   if (!id.success) return sendValidationError(res, id.error)
+  if (!(await manageable(res, req.user!, id.data))) return
 
-  const result = await prisma.foundItem.deleteMany({ where: { id: id.data } })
-  if (result.count === 0) return sendNotFound(res)
+  await prisma.foundItem.deleteMany({ where: { id: id.data } })
   res.status(204).end()
+})
+
+// GET /api/found-items/:id/claims – who tried to claim my item
+foundItemsRouter.get('/:id/claims', requireUser, async (req, res) => {
+  const id = idParamSchema.safeParse(req.params.id)
+  if (!id.success) return sendValidationError(res, id.error)
+  if (!(await manageable(res, req.user!, id.data))) return
+
+  res.json(
+    await prisma.claimAttempt.findMany({
+      where: { foundItemId: id.data },
+      select: { id: true, claimantName: true, claimantContact: true, success: true, createdAt: true },
+      orderBy: { id: 'desc' },
+    }),
+  )
 })
 
 // POST /api/found-items/:id/claims – the only way to get the finder's contact (US-03)
@@ -164,7 +230,16 @@ foundItemsRouter.post('/:id/claims', async (req, res) => {
     where: { foundItemId: item.id, claimantContact, success: false, id: { lt: attempt.id } },
   })
 
-  if (earlierFailures >= MAX_WRONG_ATTEMPTS) {
+  const itemFailures = await prisma.claimAttempt.count({
+    where: {
+      foundItemId: item.id,
+      success: false,
+      id: { lt: attempt.id },
+      createdAt: { gte: new Date(Date.now() - 24 * 60 * 60 * 1000) },
+    },
+  })
+
+  if (earlierFailures >= MAX_WRONG_ATTEMPTS || itemFailures >= MAX_WRONG_PER_ITEM_PER_DAY) {
     await prisma.claimAttempt.delete({ where: { id: attempt.id } })
     return res.status(429).json({
       error: 'Too many wrong attempts for this item. Please contact the security office.',

@@ -2,7 +2,7 @@ import request from 'supertest'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
 import { prisma } from '../src/lib/prisma.js'
-import { itemBody, resetDatabase } from './helpers.js'
+import { itemBody, resetDatabase, signIn } from './helpers.js'
 
 const app = createApp()
 let id: number
@@ -14,7 +14,8 @@ const claim = (answer: string, claimantContact = 'lan@example.com') =>
 
 beforeEach(async () => {
   await resetDatabase()
-  const res = await request(app)
+  const finder = await signIn(app)
+  const res = await finder
     .post('/api/found-items')
     .send(itemBody({ verificationAnswer: 'Màu Đỏ', finderContact: 'SECRET-CONTACT' }))
   id = res.body.id

@@ -2,17 +2,20 @@ import request from 'supertest'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
 import { prisma } from '../src/lib/prisma.js'
-import { itemBody, resetDatabase } from './helpers.js'
+import { itemBody, resetDatabase, signIn } from './helpers.js'
 
 const app = createApp()
 let id: number
 
+let member: Awaited<ReturnType<typeof signIn>>
+
 const markReturned = (itemId: number | string = id) =>
-  request(app).post(`/api/found-items/${itemId}/return`)
+  member.post(`/api/found-items/${itemId}/return`)
 
 beforeEach(async () => {
   await resetDatabase()
-  const res = await request(app).post('/api/found-items').send(itemBody({ title: 'Silver key ring' }))
+  member = await signIn(app)
+  const res = await member.post('/api/found-items').send(itemBody({ title: 'Silver key ring' }))
   id = res.body.id
 })
 
@@ -28,7 +31,7 @@ describe('US-04 mark an item as returned', () => {
   })
 
   it('AC2: a returned item leaves the open list but is still in the full list', async () => {
-    await request(app).post('/api/found-items').send(itemBody({ title: 'Blue notebook' }))
+    await member.post('/api/found-items').send(itemBody({ title: 'Blue notebook' }))
     await markReturned()
     const open = await request(app).get('/api/found-items?status=open')
     const all = await request(app).get('/api/found-items')

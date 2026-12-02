@@ -1,14 +1,23 @@
 import express, { type NextFunction, type Request, type Response } from 'express'
+import { attachUser } from './middleware/auth.js'
+import { authRouter } from './routes/auth.js'
 import { foundItemsRouter } from './routes/found-items.js'
+import { lostReportsRouter } from './routes/lost-reports.js'
+import { statsRouter } from './routes/stats.js'
 
 export function createApp() {
   const app = express()
-  app.use(express.json({ limit: '100kb' }))
+  app.disable('x-powered-by')
+  app.use(express.json({ limit: '600kb' })) // room for one resized photo
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' })
   })
+  app.use('/api', attachUser)
+  app.use('/api/auth', authRouter)
   app.use('/api/found-items', foundItemsRouter)
+  app.use('/api/lost-reports', lostReportsRouter)
+  app.use('/api/stats', statsRouter)
 
   // Unknown API route
   app.use('/api', (_req, res) => {
@@ -17,6 +26,10 @@ export function createApp() {
 
   // Error handler: bad JSON -> 400, everything else -> 500 without leaking details.
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    if (typeof err === 'object' && err !== null && 'type' in err && err.type === 'entity.too.large') {
+      res.status(413).json({ error: 'The request is too large' })
+      return
+    }
     if (err instanceof SyntaxError && 'body' in err) {
       res.status(400).json({ error: 'Request body must be valid JSON' })
       return

@@ -1,15 +1,14 @@
 import { type FormEvent, useState } from 'react'
+import { photoUrl } from '../api/foundItems'
+import { resizePhoto, today } from '../lib'
 import { CATEGORIES, type FoundItem, type FoundItemInput } from '../types'
 
 interface Props {
   // When editing, the item is pre-filled; the contact and answer are never sent by the API.
   initial?: FoundItem
+  finderName?: string
   onSubmit: (input: FoundItemInput) => Promise<void>
   onCancel: () => void
-}
-
-function today(): string {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
 }
 
 // Same rules and messages as the server (docs/PRD.md §3). The server checks again.
@@ -32,7 +31,7 @@ function validate(input: FoundItemInput, isEdit: boolean): string | null {
   return null
 }
 
-export function FoundItemForm({ initial, onSubmit, onCancel }: Props) {
+export function FoundItemForm({ initial, finderName = '', onSubmit, onCancel }: Props) {
   const isEdit = initial !== undefined
   const [input, setInput] = useState<FoundItemInput>({
     title: initial?.title ?? '',
@@ -41,7 +40,7 @@ export function FoundItemForm({ initial, onSubmit, onCancel }: Props) {
     foundLocation: initial?.foundLocation ?? '',
     foundDate: initial?.foundDate ?? today(),
     keptAt: initial?.keptAt ?? '',
-    finderName: initial?.finderName ?? '',
+    finderName: initial?.finderName ?? finderName,
     finderContact: '',
     verificationQuestion: initial?.verificationQuestion ?? '',
     verificationAnswer: '',
@@ -51,6 +50,19 @@ export function FoundItemForm({ initial, onSubmit, onCancel }: Props) {
 
   function set<K extends keyof FoundItemInput>(key: K, value: FoundItemInput[K]) {
     setInput((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const preview =
+    input.photo ?? (input.photo === undefined && initial?.hasPhoto ? photoUrl(initial) : null)
+
+  async function choosePhoto(file: File | undefined) {
+    if (!file) return
+    try {
+      set('photo', await resizePhoto(file))
+      setError('')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not read this photo')
+    }
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -72,7 +84,7 @@ export function FoundItemForm({ initial, onSubmit, onCancel }: Props) {
   }
 
   return (
-    <form className="item-form" onSubmit={handleSubmit} noValidate>
+    <form className="sheet form" onSubmit={handleSubmit} noValidate>
       <h2>{isEdit ? 'Edit found item' : 'Post a found item'}</h2>
 
       <label>
@@ -84,7 +96,7 @@ export function FoundItemForm({ initial, onSubmit, onCancel }: Props) {
         />
       </label>
 
-      <div className="form-row">
+      <div className="row">
         <label>
           Category *
           <select
@@ -137,7 +149,7 @@ export function FoundItemForm({ initial, onSubmit, onCancel }: Props) {
         />
       </label>
 
-      <div className="form-row">
+      <div className="row">
         <label>
           Your name *
           <input value={input.finderName} onChange={(e) => set('finderName', e.target.value)} />
@@ -151,6 +163,20 @@ export function FoundItemForm({ initial, onSubmit, onCancel }: Props) {
           />
         </label>
       </div>
+
+      <fieldset className="photo">
+        <legend>Photo (optional)</legend>
+        <p className="muted">Never show names, student IDs, faces or anything that answers your question.</p>
+        <input type="file" accept="image/*" aria-label="Photo" onChange={(e) => choosePhoto(e.target.files?.[0])} />
+        {preview && (
+          <div className="photo-preview">
+            <img src={preview} alt="Selected" />
+            <button type="button" className="ghost danger" onClick={() => set('photo', null)}>
+              Remove photo
+            </button>
+          </div>
+        )}
+      </fieldset>
 
       <label>
         Verification question *
@@ -175,11 +201,11 @@ export function FoundItemForm({ initial, onSubmit, onCancel }: Props) {
         </p>
       )}
 
-      <div className="form-actions">
+      <div className="actions">
         <button type="submit" disabled={saving}>
           {saving ? 'Saving…' : isEdit ? 'Save changes' : 'Post item'}
         </button>
-        <button type="button" className="secondary" onClick={onCancel}>
+        <button type="button" className="ghost" onClick={onCancel}>
           Cancel
         </button>
       </div>

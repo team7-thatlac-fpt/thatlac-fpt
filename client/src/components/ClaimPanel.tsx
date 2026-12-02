@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react'
 import { claimFoundItem } from '../api/foundItems'
+import { errorMessage } from '../api/request'
 import type { ClaimResult, FoundItem } from '../types'
 
 interface Props {
@@ -26,7 +27,7 @@ export function ClaimPanel({ item, onClose }: Props) {
     try {
       setResult(await claimFoundItem(item.id, { claimantName, claimantContact, answer }))
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong')
+      setError(errorMessage(err))
     } finally {
       setSending(false)
     }
@@ -34,14 +35,17 @@ export function ClaimPanel({ item, onClose }: Props) {
 
   if (result) {
     return (
-      <div className="claim-panel claim-success" role="status">
-        <p>
-          <strong>Correct! Contact the finder to pick it up</strong>
-        </p>
-        <p>Finder: {result.finderName}</p>
-        <p>Contact: {result.finderContact}</p>
-        <p>Pick-up place: {result.keptAt}</p>
-        <button type="button" className="secondary" onClick={onClose}>
+      <div className="panel panel-success" role="status">
+        <p className="stamp">Correct! Contact the finder to pick it up</p>
+        <dl>
+          <dt>Finder</dt>
+          <dd>{result.finderName}</dd>
+          <dt>Contact</dt>
+          <dd>{result.finderContact}</dd>
+          <dt>Pick-up place</dt>
+          <dd>{result.keptAt}</dd>
+        </dl>
+        <button type="button" className="ghost" onClick={onClose}>
           Close
         </button>
       </div>
@@ -49,24 +53,27 @@ export function ClaimPanel({ item, onClose }: Props) {
   }
 
   return (
-    <form className="claim-panel" onSubmit={handleSubmit} noValidate>
-      <p>
-        Question from the finder: <strong>{item.verificationQuestion}</strong>
+    <form className="panel form" onSubmit={handleSubmit} noValidate>
+      <p className="question">
+        <span>The finder asks</span>
+        {item.verificationQuestion}
       </p>
-      <input
-        value={claimantName}
-        maxLength={50}
-        onChange={(e) => setName(e.target.value)}
-        placeholder="Your name"
-        aria-label="Your name"
-      />
-      <input
-        value={claimantContact}
-        maxLength={100}
-        onChange={(e) => setContact(e.target.value)}
-        placeholder="Your phone, email or Zalo"
-        aria-label="Your contact"
-      />
+      <div className="row">
+        <input
+          value={claimantName}
+          maxLength={50}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Your name"
+          aria-label="Your name"
+        />
+        <input
+          value={claimantContact}
+          maxLength={100}
+          onChange={(e) => setContact(e.target.value)}
+          placeholder="Your phone, email or Zalo"
+          aria-label="Your contact"
+        />
+      </div>
       <input
         value={answer}
         maxLength={50}
@@ -79,11 +86,11 @@ export function ClaimPanel({ item, onClose }: Props) {
           {error}
         </p>
       )}
-      <div className="card-actions">
+      <div className="actions">
         <button type="submit" disabled={sending}>
           {sending ? 'Checking…' : 'Check my answer'}
         </button>
-        <button type="button" className="secondary" onClick={onClose}>
+        <button type="button" className="ghost" onClick={onClose}>
           Cancel
         </button>
       </div>

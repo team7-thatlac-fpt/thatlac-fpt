@@ -17,6 +17,8 @@ const openItem: FoundItem = {
   returnedAt: null,
   createdAt: '2026-01-15T00:00:00.000Z',
   updatedAt: '2026-01-15T00:00:00.000Z',
+  hasPhoto: false,
+  canManage: true, // the viewer posted these items
 }
 const returnedItem: FoundItem = {
   ...openItem,

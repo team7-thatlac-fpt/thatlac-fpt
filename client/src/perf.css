@@ -1,0 +1,32 @@
+/* Performance pass: only transform and opacity keep animating; costly filters are gone. */
+
+/* Layers are moved by the script now (see effects.ts). */
+.sky, .stars, .glow, .far, .mid, .near, .hero-text { transform: none; }
+.collage .float-a, .collage .float-b, .collage .float-c { translate: none; }
+.sky, .glow, .far, .mid, .near, .collage figure, .marquee-track { will-change: transform, translate; }
+
+/* Everything in the hero rests while it is off screen. */
+.hero.offscreen *, .hero.offscreen { animation-play-state: paused !important; }
+
+/* Hundreds of flickering windows repainted the whole skyline on every frame. */
+.window { animation: none; }
+/* A huge blurred, blended layer is the most expensive thing a browser can animate. */
+.aurora, :root[data-theme='light'] .aurora { filter: none; mix-blend-mode: normal; animation: none; opacity: 0.35; }
+/* These animated background positions, which means repainting every frame. */
+.shine { animation: none; background-position: 30% 0; }
+.page-banner, :root[data-theme='light'] .page-banner { animation: none; }
+.lab::before, .trust::before, .auth-art::before { animation: none; }
+.pipe:not(:last-child)::after { animation: none; }
+
+/* margin-top animation forced a layout on every frame */
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+
+/* Blurring what is behind a surface is recomputed on every scroll step. */
+.topbar, .big-link, .tag-number, .how li, .scanner, .dialog::backdrop, .auth::backdrop { backdrop-filter: none; }
+.topbar { background: #0b1330f2; }
+:root[data-theme='light'] .topbar { background: #fffffff5; }
+.marquee { mask-image: none; }
+
+/* Sections far below the fold are not laid out or painted until they come close. */
+.home > .trust, .home > .band-tint, .home > .band-dark, .home > .faq { content-visibility: auto; contain-intrinsic-size: auto 700px; }
+.tags > .tag { content-visibility: auto; contain-intrinsic-size: auto 560px; }

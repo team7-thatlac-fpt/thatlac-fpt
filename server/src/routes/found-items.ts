@@ -106,7 +106,8 @@ foundItemsRouter.get('/:id/photo', async (req, res) => {
   const [meta, data] = photo.dataUrl.split(',')
   res.setHeader('Content-Type', meta.slice('data:'.length, meta.indexOf(';')))
   res.setHeader('X-Content-Type-Options', 'nosniff')
-  res.setHeader('Cache-Control', 'no-cache')
+  // One day, not forever: a photo that has to be taken down should not linger in caches.
+  res.setHeader('Cache-Control', req.query.v ? 'public, max-age=86400, s-maxage=86400' : 'no-cache')
   res.send(Buffer.from(data, 'base64'))
 })
 

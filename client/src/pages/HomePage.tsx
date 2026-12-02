@@ -84,7 +84,7 @@ const FAQ = [
 
 export function HomePage({ stats }: { stats: Stats | null }) {
   const [open, setOpen] = useState<FoundItem[]>([])
-  const recent = open.filter((i) => i.hasPhoto).slice(0, 18)
+  const recent = open.filter((i) => i.hasPhoto).slice(0, 12)
 
   useEffect(() => {
     listFoundItems({ q: '', category: '', status: 'open' })
@@ -102,7 +102,7 @@ export function HomePage({ stats }: { stats: Stats | null }) {
             {[0, 1].map((copy) =>
               recent.map((item) => (
                 <a key={`${copy}-${item.id}`} href={`#item/${item.id}`} aria-hidden={copy === 1} tabIndex={copy === 1 ? -1 : 0}>
-                  {item.hasPhoto ? <img src={photoUrl(item)} alt="" loading="lazy" /> : <CategoryIcon category={item.category} />}
+                  {item.hasPhoto ? <img src={photoUrl(item)} alt="" loading="lazy" decoding="async" width={60} height={60} /> : <CategoryIcon category={item.category} />}
                   <span>
                     <b>{item.title}</b>
                     <small>{item.foundLocation}</small>

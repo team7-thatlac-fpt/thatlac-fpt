@@ -27,4 +27,19 @@ model FoundItem {
   returnedAt           DateTime?
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
+
+  claimAttempts ClaimAttempt[]
+}
+
+// One try at answering the verification question (PRD US-03).
+model ClaimAttempt {
+  id              Int       @id @default(autoincrement())
+  foundItemId     Int
+  foundItem       FoundItem @relation(fields: [foundItemId], references: [id], onDelete: Cascade)
+  claimantName    String
+  claimantContact String // lowercased, spaces removed: used to count wrong tries
+  success         Boolean   @default(false)
+  createdAt       DateTime  @default(now())
+
+  @@index([foundItemId, claimantContact])
 }

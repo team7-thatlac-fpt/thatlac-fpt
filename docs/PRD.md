@@ -27,7 +27,7 @@ Priority uses MoSCoW: **M**ust / **S**hould / **C**ould / **W**on't (this course
 | `foundDate` | required, `YYYY-MM-DD`, not in the future | `Found date cannot be in the future` |
 | `keptAt` | required, ≤ 100 chars (e.g. "Security office, Alpha building") | `Pick-up place is required` |
 | `finderName` | required, ≤ 50 chars | `Finder name is required` |
-| `finderContact` | required, ≤ 100 chars (phone, email or Zalo) | `Finder contact is required` |
+| `finderContact` | required on create, ≤ 100 chars (phone, email or Zalo); never returned by list/detail, so on edit empty = keep the old contact | `Finder contact is required` |
 | `verificationQuestion` | required, 5–150 chars | `Verification question is required` |
 | `verificationAnswer` | required on create, 1–50 chars; **stored only as a hash**; on edit, empty = keep the old answer | `Verification answer is required` |
 

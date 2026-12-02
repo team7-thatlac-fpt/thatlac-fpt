@@ -27,7 +27,7 @@ export function FoundItemCard({ item, onEdit, onDelete, onMarkReturned, onHandov
     <article ref={ref} className={`tag tag-${item.status} cat-${item.category}`}>
       <div className="stub" {...tilt}>
         {item.hasPhoto ? (
-          <img src={photoUrl(item)} alt={`Photo of ${item.title}`} loading="lazy" />
+          <img src={photoUrl(item)} alt={`Photo of ${item.title}`} loading="lazy" decoding="async" />
         ) : (
           <CategoryIcon category={item.category} />
         )}

@@ -2,38 +2,78 @@ import { type PointerEvent, useEffect, useRef, useState } from 'react'
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
-// Publishes scroll and pointer position as CSS variables; the layers decide how far they move.
+// How far each layer follows the mouse: [selector, pixels per mouse x, pixels per mouse y]
+const DEPTHS: [string, number, number][] = [
+  ['.stars', -8, 0],
+  ['.glow', -22, 0],
+  ['.far', -10, 0],
+  ['.mid', -20, 0],
+  ['.near', -34, 0],
+  ['.float-a', 18, 12],
+  ['.float-b', 32, 20],
+  ['.float-c', 46, 28],
+]
+
+// Nudges the photos with the mouse and rests the animations once the hero is out of sight.
+// Scrolling needs no script: perf.css drives it with scroll timelines.
 export function useParallax<T extends HTMLElement>() {
   const ref = useRef<T>(null)
   useEffect(() => {
     const element = ref.current
-    if (!element || reducedMotion()) return
+    if (!element || reducedMotion() || !('IntersectionObserver' in window)) return
+    const layers = DEPTHS.flatMap(([selector, x, y]) => {
+      const node = element.querySelector<HTMLElement>(selector)
+      return node ? [{ node, x, y }] : []
+    })
     let frame = 0
+    let visible = true
     let mouseX = 0
     let mouseY = 0
     const apply = () => {
       frame = 0
-      element.style.setProperty('--scroll', String(Math.min(window.scrollY, 900)))
-      element.style.setProperty('--mx', mouseX.toFixed(3))
-      element.style.setProperty('--my', mouseY.toFixed(3))
-    }
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(apply)
+      for (const { node, x, y } of layers) node.style.translate = `${Math.round(mouseX * x)}px ${Math.round(mouseY * y)}px`
     }
     const onMove = (event: globalThis.PointerEvent) => {
+      if (!visible || event.pointerType !== 'mouse') return
       mouseX = (event.clientX / window.innerWidth) * 2 - 1
       mouseY = (event.clientY / window.innerHeight) * 2 - 1
-      schedule()
+      if (!frame) frame = requestAnimationFrame(apply)
     }
-    window.addEventListener('scroll', schedule, { passive: true })
-    window.addEventListener('pointermove', onMove, { passive: true })
+    const sight = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+      element.classList.toggle('offscreen', !visible)
+    })
+    sight.observe(element)
+    element.addEventListener('pointermove', onMove, { passive: true })
     return () => {
       cancelAnimationFrame(frame)
-      window.removeEventListener('scroll', schedule)
-      window.removeEventListener('pointermove', onMove)
+      sight.disconnect()
+      element.removeEventListener('pointermove', onMove)
     }
   }, [])
   return ref
+}
+
+// Marks <html> while the page is moving, so decorative loops can rest until it stops.
+export function useScrollRest() {
+  useEffect(() => {
+    const root = document.documentElement
+    let timer = 0
+    const onScroll = () => {
+      if (!timer) root.classList.add('scrolling')
+      else window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        root.classList.remove('scrolling')
+        timer = 0
+      }, 160)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.clearTimeout(timer)
+      root.classList.remove('scrolling')
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [])
 }
 
 // Fades an element in the first time it scrolls into view.

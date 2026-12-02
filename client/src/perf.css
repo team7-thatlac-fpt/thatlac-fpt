@@ -1,0 +1,67 @@
+/* Smoothness without losing the effects: every effect stays; the ones that cost something
+   rest only while the page is actually scrolling, and nothing animates layout. */
+
+.sky, .stars, .glow, .far, .mid, .near, .hero-text { transform: none; }
+.collage .float-a, .collage .float-b, .collage .float-c { translate: none; }
+.sky, .stars, .glow, .aurora, .far, .mid, .near, .collage figure, .marquee-track { will-change: transform; }
+.stars, .glow, .far, .mid, .near, .collage figure { transition: translate 0.35s ease-out; }
+
+/* the photos float with transform (margin-top forced a layout on every frame) */
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+
+/* northern lights: soft gradients that drift, without a live blur filter */
+.aurora, :root[data-theme='light'] .aurora { filter: none; mix-blend-mode: normal; opacity: 0.42; }
+:root[data-theme='light'] .aurora { opacity: 0.5; }
+
+/* a few windows flicker, not hundreds */
+.window { animation: none; }
+.window:nth-of-type(7n) { animation: flicker 6s ease-in-out infinite alternate; }
+
+/* the shelf banner: the colours slide on their own layer instead of repainting the banner */
+.page-banner, :root[data-theme='light'] .page-banner { position: relative; overflow: hidden; isolation: isolate; animation: none; }
+.page-banner::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 300%; z-index: -1; background: linear-gradient(100deg, #0e1531, #26306b 18%, #6a4386 33%, #1d3a78 50%, #3b2f7d 66%, #7a3f6e 82%, #0e1531); animation: banner 16s ease-in-out infinite alternate; will-change: transform; }
+:root[data-theme='light'] .page-banner::before { background: linear-gradient(100deg, #38bdf8, #818cf8 17%, #e879f9 33%, #fb923c 50%, #f472b6 66%, #818cf8 83%, #2dd4bf); }
+@keyframes banner { to { transform: translateX(-66.6%); } }
+
+/* the colour-shifting title */
+.shine { animation: shine 6s linear infinite; }
+
+/* frosted bar: nearly opaque, so nothing has to be blurred on every scroll step */
+.topbar, .tag-number, .big-link { backdrop-filter: none; }
+.topbar { background: #0b1330f2; }
+:root[data-theme='light'] .topbar { background: #fffffff5; }
+
+/* ---- while the page is moving, decorative loops hold their pose ---- */
+html.scrolling .shine,
+html.scrolling .window,
+html.scrolling .aurora,
+html.scrolling .stars,
+html.scrolling .glow,
+html.scrolling .collage figure,
+html.scrolling .page-banner::before,
+html.scrolling button.big::after { animation-play-state: paused; }
+.hero.offscreen .collage figure, .hero.offscreen .aurora, .hero.offscreen .shine, .hero.offscreen .window { animation-play-state: paused; }
+
+/* far-away sections are prepared only when they come close */
+.home > .trust, .home > .band-tint, .home > .band-dark, .home > .faq { content-visibility: auto; contain-intrinsic-size: auto 700px; }
+
+/* Scroll parallax run by the browser itself, off the main thread (where supported). */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sky { animation: depth-sky linear both; }
+    .far { animation: depth-far linear both; }
+    .mid { animation: depth-mid linear both; }
+    .hero-text { animation: depth-text linear both; }
+    .collage { animation: depth-photos linear both; }
+    .sky, .far, .mid, .hero-text, .collage { animation-timeline: scroll(root); animation-range: 0 900px; }
+  }
+}
+@keyframes depth-sky { to { transform: translateY(300px); } }
+@keyframes depth-far { to { transform: translateY(200px); } }
+@keyframes depth-mid { to { transform: translateY(110px); } }
+@keyframes depth-text { to { transform: translateY(110px); opacity: 0; } }
+@keyframes depth-photos { to { transform: translateY(-220px); } }
+
+/* the light sweep on the main button gets its own layer, so the button is not repainted */
+button.big::after { will-change: transform; }
+html.scrolling .marquee-track { animation-play-state: paused; }

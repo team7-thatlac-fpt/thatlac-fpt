@@ -1,0 +1,30 @@
+// Prisma 6.x – see CLAUDE.md before upgrading.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// A found item posted by a finder (PRD US-01).
+// category: card | wallet | electronics | keys | bottle | clothing | book | other
+// status:   open | returned
+model FoundItem {
+  id                   Int       @id @default(autoincrement())
+  title                String
+  category             String
+  description          String    @default("")
+  foundLocation        String
+  foundDate            String // YYYY-MM-DD (Vietnam date)
+  keptAt               String
+  finderName           String
+  finderContact        String // private: never returned by list/detail endpoints
+  verificationQuestion String
+  answerHash           String // scrypt hash of the normalised answer, never returned
+  status               String    @default("open")
+  returnedAt           DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+}

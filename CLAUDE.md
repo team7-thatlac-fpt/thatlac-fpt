@@ -16,8 +16,9 @@ Spec: `docs/PRD.md` (user stories US-01..US-04 are Must). Problem: `docs/problem
 ## Commands (run from the repo root)
 - Install:        `npm install`
 - Env file:       `cp server/.env.example server/.env`
-- DB migrate:     `npm run db:migrate`  (= `cd server && npx prisma migrate dev`)
+- DB migrate:     `npm run db:migrate`  (applies existing migrations; = `cd server && npx prisma migrate dev`)
 - New migration:  `cd server && npx prisma migrate dev --name <change>`
+  Do NOT run `npm run db:migrate -- --name x`: the inner `npm run -w` swallows `--name`, and Prisma then waits forever for a name.
 - Dev (both):     `npm run dev`   # client http://localhost:5173, API http://localhost:3000
 - Dev server:     `npm run dev -w server`
 - Dev client:     `npm run dev -w client`

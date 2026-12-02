@@ -10,16 +10,19 @@ import { HomePage } from './pages/HomePage'
 import { LostReportsPage } from './pages/LostReportsPage'
 import { ProcessPage } from './pages/ProcessPage'
 import { type Page, useRoute } from './router'
+import { useTheme } from './theme'
 import type { Stats, User } from './types'
 import './App.css'
 import './v4.css'
 import './v5.css'
 import './auth.css'
+import './theme.css'
 
 const ROLE_LABEL = { member: 'Member', admin: 'Admin' }
 
 function App() {
   const route = useRoute()
+  const { theme, toggle } = useTheme()
   const [user, setUser] = useState<User | null>(null)
   const [signingIn, setSigningIn] = useState(false)
   const [stats, setStats] = useState<Stats | null>(null)
@@ -72,6 +75,15 @@ function App() {
           ))}
         </nav>
         <div className="account">
+          <button
+            type="button"
+            className="theme-toggle"
+            aria-label={theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}
+            title={theme === 'light' ? 'Dark mode' : 'Light mode'}
+            onClick={(e) => toggle(e.clientX, e.clientY)}
+          >
+            <span aria-hidden="true">{theme === 'light' ? '☀' : '☾'}</span>
+          </button>
           {user ? (
             <>
               <span className="who">

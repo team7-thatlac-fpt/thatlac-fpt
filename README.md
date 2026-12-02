@@ -53,7 +53,8 @@ Stop with `Ctrl + C`.
 | `npm run build` | production build of server (`server/dist`) and client (`client/dist`) |
 | `cd server && npx prisma migrate dev --name <change>` | create a new migration after editing `schema.prisma` |
 | `cd server && npx prisma studio` | browse the database in the browser |
-| `npm test` | not set up yet (Session 4) |
+| `npm test` | unit + API tests (uses its own `test.db`) |
+| `npm run test:e2e` | Playwright end-to-end test; first time run `npx playwright install chromium` |
 
 ## API (US-01 to US-03)
 | Method | Path | Result |

@@ -3,15 +3,16 @@
 > M0 · Session 1 · Commit as `docs/problem-statement.md`.
 
 ## Team
-| Name | Student ID | Starting role |
-|------|-----------|---------------|
-| Nguyễn Hữu Triết | _(bổ sung)_ | Tech lead (team lead) |
-| _(bổ sung)_ | _(bổ sung)_ | Product/Spec owner |
-| _(bổ sung)_ | _(bổ sung)_ | QA/Test lead |
-| _(bổ sung)_ | _(bổ sung)_ | Security & DevOps lead |
-| _(bổ sung)_ | _(bổ sung)_ | Reviewer (5th member) |
+Team 7. GitHub organisation: `team7-thatlac-fpt`.
 
-Roles rotate at Session 6. If the team has 4 members, the Reviewer role is shared with another role.
+| Name | GitHub | Student ID | Starting role |
+|------|--------|------------|---------------|
+| Nguyễn Hữu Triết | HuuTriet | DE180336 | Tech lead (team lead) |
+| Mai Nguyễn Tiến Đạt | datmnt-dev | _(bổ sung)_ | _(nhóm phân vai)_ |
+| Vũ Hữu Nguyên Khôi | NgyenKhoi | _(bổ sung)_ | _(nhóm phân vai)_ |
+| _(bổ sung)_ | mingsensei | _(bổ sung)_ | _(nhóm phân vai)_ |
+
+Roles to share: Product/Spec owner, Tech lead, QA/Test lead, Security & DevOps lead, Reviewer. They rotate at Session 6; with four members the Reviewer role is shared.
 
 ## 1. Who is the user?
 Students at the FPT University campus who **lose or find personal items on campus**: student ID cards, wallets, earphones, chargers, keys, water bottles, umbrellas, laptops and calculators left in classrooms, the library, the canteen, the parking area or the dorm. Two sides of the same user group:

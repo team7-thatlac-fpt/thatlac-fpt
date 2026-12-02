@@ -47,6 +47,16 @@ describe('US-03 claim an item', () => {
     expect((await claim('mau do', 'minh@example.com')).status).toBe(200)
   })
 
+  it('AC3: spaces inside a phone number do not buy extra tries', async () => {
+    for (let i = 0; i < 3; i++) await claim('wrong', '0909 000 111')
+    expect((await claim('mau do', '0909000111')).status).toBe(429)
+  })
+
+  it('AC3: two different contacts are never counted as the same person', async () => {
+    for (let i = 0; i < 3; i++) await claim('wrong', 'sam@example.com')
+    expect((await claim('mau do', 'am@example.com')).status).toBe(200)
+  })
+
   it('AC3: parallel guesses cannot get more than 3 tries', async () => {
     const responses = await Promise.all(Array.from({ length: 10 }, () => claim('wrong')))
     expect(responses.filter((r) => r.status === 403)).toHaveLength(3)

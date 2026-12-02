@@ -67,6 +67,18 @@ describe('US-02 search and filter', () => {
     expect(await titles('?q=VI%20DA')).toEqual(['Ví da đen'])
   })
 
+  it('AC1: also matches the description and the found location', async () => {
+    await create({ title: 'Umbrella', description: 'Cán gỗ', foundLocation: 'Cổng số 3' })
+    expect(await titles('?q=can%20go')).toEqual(['Umbrella'])
+    expect(await titles('?q=cong%20so%203')).toEqual(['Umbrella'])
+  })
+
+  it('filters by status', async () => {
+    await prisma.foundItem.updateMany({ where: { category: 'wallet' }, data: { status: 'returned' } })
+    expect(await titles('?status=open')).toEqual(['Tai nghe AirPods'])
+    expect(await titles('?status=returned')).toEqual(['Ví da đen'])
+  })
+
   it('AC2: filters by category', async () => {
     expect(await titles('?category=electronics')).toEqual(['Tai nghe AirPods'])
   })

@@ -1,27 +1,27 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getCurrentUser, getStats, logout } from './api/account'
+import { AdminTools } from './components/AdminTools'
 import { AuthDialog } from './components/AuthDialog'
-import { Hero, HowItWorks } from './components/Hero'
+import { ItemDetail } from './components/ItemDetail'
+import { ActivityPage } from './pages/ActivityPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { FoundItemsPage } from './pages/FoundItemsPage'
+import { HomePage } from './pages/HomePage'
 import { LostReportsPage } from './pages/LostReportsPage'
+import { ProcessPage } from './pages/ProcessPage'
+import { type Page, useRoute } from './router'
 import type { Stats, User } from './types'
 import './App.css'
-
-type Tab = 'found' | 'lost' | 'dashboard'
-
-function tabFromHash(): Tab {
-  const hash = location.hash.slice(1)
-  return hash === 'lost' || hash === 'dashboard' ? hash : 'found'
-}
+import './v4.css'
 
 const ROLE_LABEL = { member: 'Member', admin: 'Admin' }
 
 function App() {
+  const route = useRoute()
   const [user, setUser] = useState<User | null>(null)
-  const [tab, setTab] = useState<Tab>(tabFromHash)
   const [signingIn, setSigningIn] = useState(false)
   const [stats, setStats] = useState<Stats | null>(null)
+  const [shelfVersion, setShelfVersion] = useState(0)
 
   const refreshStats = useCallback(() => {
     getStats()
@@ -34,35 +34,37 @@ function App() {
       .then((res) => setUser(res.user))
       .catch(() => setUser(null))
     refreshStats()
-    const onHash = () => setTab(tabFromHash())
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
   }, [refreshStats])
 
   async function signOut() {
     await logout()
     setUser(null)
-    location.hash = 'found'
   }
 
-  const tabs: [Tab, string][] = [
+  const tabs: [Page, string][] = [
+    ['home', 'Home'],
     ['found', 'Found items'],
     ['lost', 'Lost reports'],
+    ['activity', 'My activity'],
+    ['process', 'Process'],
   ]
   if (user?.role === 'admin') tabs.push(['dashboard', 'Dashboard'])
-  const current = tab === 'dashboard' && user?.role !== 'admin' ? 'found' : tab
+  const page = route.page === 'dashboard' && user?.role !== 'admin' ? 'home' : route.page
   const needAccount = () => setSigningIn(true)
+  // lists reload after sign-in or sign-out, because permissions change
+  const who = user?.id ?? 'guest'
 
   return (
     <>
+      <div className="progress" aria-hidden="true" />
       <header className="topbar">
-        <a className="brand" href="#found">
+        <a className="brand" href="#home">
           <span className="brand-mark" aria-hidden="true" />
           Thất Lạc FPT
         </a>
         <nav aria-label="Sections">
           {tabs.map(([id, label]) => (
-            <a key={id} href={`#${id}`} aria-current={current === id ? 'page' : undefined}>
+            <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}>
               {label}
             </a>
           ))}
@@ -91,27 +93,52 @@ function App() {
         </div>
       </header>
 
-      {current === 'found' && (
-        <Hero
-          stats={stats}
-          onBrowse={() => document.getElementById('shelf')?.scrollIntoView({ behavior: 'smooth' })}
-        />
-      )}
-
-      {/* the key reloads lists after sign-in or sign-out, because permissions change */}
-      {current === 'found' && (
-        <FoundItemsPage key={user?.id ?? 'guest'} user={user} onNeedAccount={needAccount} onChanged={refreshStats} />
-      )}
-      {current === 'lost' && <LostReportsPage key={user?.id ?? 'guest'} user={user} onNeedAccount={needAccount} />}
-      {current === 'dashboard' && <DashboardPage />}
-      {current === 'found' && <HowItWorks />}
+      <div className="view">
+        {page === 'home' && <HomePage stats={stats} />}
+        {page === 'found' && (
+          <>
+            <section className="page-banner">
+              <h1>The shelf</h1>
+              <p>
+                {stats ? `${stats.open} items waiting for their owner, ${stats.returned} already returned.` : 'Items waiting for their owner.'}
+              </p>
+            </section>
+            <FoundItemsPage
+              key={`${who}-${route.category}-${shelfVersion}`}
+              initialCategory={route.category}
+              user={user}
+              onNeedAccount={needAccount}
+              onChanged={refreshStats}
+            />
+          </>
+        )}
+        {page === 'lost' && <LostReportsPage key={who} user={user} onNeedAccount={needAccount} />}
+        {page === 'activity' && <ActivityPage key={who} user={user} onNeedAccount={needAccount} />}
+        {page === 'process' && <ProcessPage />}
+        {page === 'dashboard' && user && (
+          <>
+            <DashboardPage />
+            <AdminTools currentUserId={user.id} />
+          </>
+        )}
+      </div>
 
       <footer className="footer">
         Team 7, The Modern AI Software Developer. A student project, not an official FPT University service.{' '}
-        <a href="/hero/CREDITS.md">
-          Demo photo credits
-        </a>
+        <a href="/hero/CREDITS.md">Demo photo credits</a>
       </footer>
+
+      {route.itemId !== null && (
+        <ItemDetail
+          key={`${route.itemId}-${who}`}
+          id={route.itemId}
+          onClose={() => {
+            location.hash = 'found'
+            setShelfVersion((v) => v + 1)
+            refreshStats()
+          }}
+        />
+      )}
 
       {signingIn && (
         <AuthDialog

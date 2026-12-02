@@ -53,6 +53,9 @@ export function FoundItemCard({ item, onEdit, onDelete, onMarkReturned }: Props)
               Claim
             </button>
           )}
+          <a className="detail-link" href={`#item/${item.id}`}>
+            Details
+          </a>
           {item.canManage && open && onMarkReturned && (
             <button type="button" className="ghost" onClick={() => onMarkReturned(item)}>
               Mark as returned

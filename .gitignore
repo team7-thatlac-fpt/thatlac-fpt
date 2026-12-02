@@ -29,4 +29,3 @@ playwright-report/
 
 # Vercel
 .vercel
-server/prisma/postgres/

@@ -46,7 +46,7 @@ server/src/
   schemas/                 zod schemas (found-item.ts)
   lib/                     prisma client, answer hashing, helpers
 server/prisma/schema.prisma
-docs/                      PRD, problem statement, notes/us-XX.md
+docs/                      PRD, USE_CASES, ARCHITECTURE, DEMO, notes/us-XX.md
 ```
 
 ## Conventions
@@ -58,6 +58,11 @@ docs/                      PRD, problem statement, notes/us-XX.md
 - TypeScript strict mode. No `any` unless a comment explains why.
 - The client calls relative `/api/...` URLs; Vite proxies `/api` to the server. Never hard-code `http://localhost:3000` in the client.
 - Files: kebab-case in `server/`, PascalCase for React components.
+
+## Deploy (Vercel)
+- Production: https://thatlac-fpt.vercel.app · `npx vercel deploy --prod` from the repo root.
+- `scripts/vercel-build.mjs` runs only on Vercel (switches Prisma to PostgreSQL). Secrets live in Vercel env vars.
+- Pages that change data check the role on the server, never only in the UI.
 
 ## Testing rules
 - Never change, skip or delete tests to make them pass without asking. If a test looks wrong, stop and explain.

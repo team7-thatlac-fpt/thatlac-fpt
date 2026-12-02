@@ -1,5 +1,7 @@
 # Thất Lạc FPT
 
+**Live demo: https://thatlac-fpt.vercel.app** · [Architecture](docs/ARCHITECTURE.md) · [Use cases](docs/USE_CASES.md) · [Demo script](docs/DEMO.md)
+
 Lost & found for FPT University students – Team 7, *The Modern AI Software Developer* (AI COURSE 4_04).
 
 Finders post found items without exposing personal data; owners search the list and claim an item by answering the finder's verification question.
@@ -11,6 +13,8 @@ Spec: [`docs/PRD.md`](docs/PRD.md) · Problem: [`docs/problem-statement.md`](doc
 | Backend | Node.js + Express 5 + TypeScript | `server/` |
 | Database | Prisma 6 + SQLite (`server/prisma/dev.db`) | `server/prisma/` |
 | Validation | zod 4 | `server/src/schemas/` |
+
+Demo data locally (optional): set `SEED_ADMIN_PASSWORD` and `SEED_MEMBER_PASSWORD`, then `npm run seed`.
 
 ## Prerequisites
 - **Node.js 22 LTS or newer** (`node -v`) and npm 10+ (`npm -v`)

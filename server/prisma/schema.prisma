@@ -46,6 +46,7 @@ model FoundItem {
 
   claimAttempts ClaimAttempt[]
   photo         ItemPhoto?
+  flags         ItemFlag[]
 }
 
 // Optional photo of an item (US-06), kept apart so lists stay light.
@@ -79,4 +80,14 @@ model LostReport {
   createdAt    DateTime @default(now())
   ownerId      Int
   owner        User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+}
+
+// A visitor's report that a post looks wrong (US-10), reviewed by an admin.
+model ItemFlag {
+  id          Int       @id @default(autoincrement())
+  foundItemId Int
+  foundItem   FoundItem @relation(fields: [foundItemId], references: [id], onDelete: Cascade)
+  reason      String
+  resolved    Boolean   @default(false)
+  createdAt   DateTime  @default(now())
 }

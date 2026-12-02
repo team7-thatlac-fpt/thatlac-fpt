@@ -18,18 +18,20 @@ type FormState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; item:
 
 interface Props {
   user?: User | null
+  initialCategory?: Category | ''
   onNeedAccount?: () => void
   onChanged?: () => void // lets the header numbers refresh
 }
 
-export function FoundItemsPage({ user = null, onNeedAccount, onChanged }: Props) {
+export function FoundItemsPage({ user = null, initialCategory = '', onNeedAccount, onChanged }: Props) {
   const [items, setItems] = useState<FoundItem[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [form, setForm] = useState<FormState>({ mode: 'closed' })
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
-  const [category, setCategory] = useState<Category | ''>('')
+  const [category, setCategory] = useState<Category | ''>(initialCategory)
+  const [oldestFirst, setOldestFirst] = useState(false)
   const [reloadCount, setReloadCount] = useState(0)
   const [showReturned, setShowReturned] = useState(false)
   const [onlyMine, setOnlyMine] = useState(false)
@@ -118,6 +120,13 @@ export function FoundItemsPage({ user = null, onNeedAccount, onChanged }: Props)
           <input type="checkbox" checked={showReturned} onChange={(e) => setShowReturned(e.target.checked)} />
           Show returned items
         </label>
+        <label className="sort">
+          Sort
+          <select value={oldestFirst ? 'old' : 'new'} onChange={(e) => setOldestFirst(e.target.value === 'old')}>
+            <option value="new">Newest first</option>
+            <option value="old">Waiting longest</option>
+          </select>
+        </label>
         {user && (
           <label className="check">
             <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} />
@@ -156,7 +165,7 @@ export function FoundItemsPage({ user = null, onNeedAccount, onChanged }: Props)
       )}
 
       <section className="tags">
-        {items.map((item) => (
+        {(oldestFirst ? [...items].reverse() : items).map((item) => (
           <FoundItemCard
             key={item.id}
             item={item}

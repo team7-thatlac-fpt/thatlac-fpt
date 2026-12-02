@@ -1,6 +1,7 @@
 import express, { type NextFunction, type Request, type Response } from 'express'
 import { attachUser } from './middleware/auth.js'
 import { authRouter } from './routes/auth.js'
+import { activityRouter, adminRouter, itemExtrasRouter } from './routes/community.js'
 import { foundItemsRouter } from './routes/found-items.js'
 import { lostReportsRouter } from './routes/lost-reports.js'
 import { statsRouter } from './routes/stats.js'
@@ -16,6 +17,9 @@ export function createApp() {
   app.use('/api', attachUser)
   app.use('/api/auth', authRouter)
   app.use('/api/found-items', foundItemsRouter)
+  app.use('/api/found-items', itemExtrasRouter)
+  app.use('/api/activity', activityRouter)
+  app.use('/api/admin', adminRouter)
   app.use('/api/lost-reports', lostReportsRouter)
   app.use('/api/stats', statsRouter)
 

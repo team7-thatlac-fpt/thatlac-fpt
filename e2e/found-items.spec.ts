@@ -10,6 +10,8 @@ test('a member posts an item, a guest claims it, the member closes it', async ({
 
   // Guest: can browse, but posting asks for an account
   await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'From lost to returned in four steps' })).toBeVisible()
+  await page.getByRole('link', { name: 'Found items', exact: true }).click()
   await expect(page.getByText('Browsing as guest')).toBeVisible()
   await page.getByRole('button', { name: '+ Post a found item' }).click()
   await dialog.getByRole('button', { name: 'New here? Register' }).click()
@@ -44,6 +46,16 @@ test('a member posts an item, a guest claims it, the member closes it', async ({
   await card.getByLabel('Your answer').fill('green')
   await card.getByRole('button', { name: 'Check my answer' }).click()
   await expect(card.getByRole('status')).toContainText('an@example.com')
+
+  // Guest: opens the detail page, reads the timeline, reports the post
+  await card.getByRole('link', { name: 'Details' }).click()
+  const detail = page.getByRole('dialog')
+  await expect(detail.getByText('Handed in and posted')).toBeVisible()
+  await detail.getByRole('button', { name: 'Report this post' }).click()
+  await detail.getByLabel('What is wrong with this post?').fill('E2E check')
+  await detail.getByRole('button', { name: 'Send report' }).click()
+  await expect(detail.getByRole('status')).toContainText('An admin will review')
+  await detail.getByRole('button', { name: 'Close' }).click()
 
   // Member again: sees who tried, marks it returned, deletes it
   await page.getByRole('button', { name: 'Sign in' }).click()

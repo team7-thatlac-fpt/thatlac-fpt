@@ -1,0 +1,11 @@
+.env
+.env.*
+**/.env
+**/.env.local
+**/*.db
+**/*.db-journal
+**/node_modules
+**/dist
+playwright-report
+test-results
+logs

@@ -2,7 +2,7 @@
 
 ## Project
 Thất Lạc FPT – a lost & found web app for FPT University students: finders post found items, owners search them and claim one by answering the finder's verification question.
-Spec: `docs/PRD.md` (user stories US-01..US-04 are Must; US-04 not built yet). Problem: `docs/problem-statement.md`.
+Spec: `docs/PRD.md` (user stories US-01..US-04 are Must, all built). Problem: `docs/problem-statement.md`.
 
 ## Stack
 - `client/`: React 19 + Vite + TypeScript (plain CSS, no UI library, no router yet)

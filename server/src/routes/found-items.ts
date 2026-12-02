@@ -111,6 +111,24 @@ foundItemsRouter.put('/:id', async (req, res) => {
   res.json(item)
 })
 
+// POST /api/found-items/:id/return – the finder hands the item over (US-04)
+foundItemsRouter.post('/:id/return', async (req, res) => {
+  const id = idParamSchema.safeParse(req.params.id)
+  if (!id.success) return sendValidationError(res, id.error)
+
+  // Only an open item can change, in one statement, so two requests cannot both succeed.
+  const result = await prisma.foundItem.updateMany({
+    where: { id: id.data, status: 'open' },
+    data: { status: 'returned', returnedAt: new Date() },
+  })
+  const item = await prisma.foundItem.findUnique({ where: { id: id.data }, select: publicFields })
+  if (!item) return sendNotFound(res)
+  if (result.count === 0) {
+    return res.status(409).json({ error: 'This item has already been returned' })
+  }
+  res.json(item)
+})
+
 // DELETE /api/found-items/:id
 foundItemsRouter.delete('/:id', async (req, res) => {
   const id = idParamSchema.safeParse(req.params.id)

@@ -3,6 +3,7 @@ import {
   createFoundItem,
   deleteFoundItem,
   listFoundItems,
+  markFoundItemReturned,
   updateFoundItem,
 } from '../api/foundItems'
 import { FoundItemCard } from '../components/FoundItemCard'
@@ -24,6 +25,7 @@ export function FoundItemsPage() {
   const [debouncedQuery, setDebouncedQuery] = useState('')
   const [category, setCategory] = useState<Category | ''>('')
   const [reloadCount, setReloadCount] = useState(0)
+  const [showReturned, setShowReturned] = useState(false)
 
   const isFiltering = debouncedQuery.trim() !== '' || category !== ''
 
@@ -35,7 +37,7 @@ export function FoundItemsPage() {
 
   useEffect(() => {
     let outdated = false // ignore answers that arrive after the filters changed again
-    listFoundItems({ q: debouncedQuery, category, status: 'open' })
+    listFoundItems({ q: debouncedQuery, category, status: showReturned ? '' : 'open' })
       .then((result) => {
         if (outdated) return
         setItems(result)
@@ -50,7 +52,7 @@ export function FoundItemsPage() {
     return () => {
       outdated = true
     }
-  }, [debouncedQuery, category, reloadCount])
+  }, [debouncedQuery, category, showReturned, reloadCount])
 
   async function handleCreate(input: FoundItemInput) {
     await createFoundItem(input)
@@ -75,6 +77,17 @@ export function FoundItemsPage() {
       setItems((prev) => prev.filter((i) => i.id !== item.id))
     } catch (err) {
       window.alert(err instanceof Error ? err.message : 'Could not delete the item')
+    }
+  }
+
+  async function handleMarkReturned(item: FoundItem) {
+    if (!window.confirm(`Mark "${item.title}" as returned?`)) return
+    try {
+      const updated = await markFoundItemReturned(item.id)
+      // Keep the card with its new badge (AC1); the next load hides it by default (AC2).
+      setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Could not update the item')
     }
   }
 
@@ -109,6 +122,14 @@ export function FoundItemsPage() {
         onQueryChange={setQuery}
         onCategoryChange={setCategory}
       />
+      <label className="show-returned">
+        <input
+          type="checkbox"
+          checked={showReturned}
+          onChange={(e) => setShowReturned(e.target.checked)}
+        />
+        Show returned items
+      </label>
 
       {loading && <p className="muted">Loading…</p>}
       {loadError && (
@@ -129,6 +150,7 @@ export function FoundItemsPage() {
             item={item}
             onEdit={(i) => setForm({ mode: 'edit', item: i })}
             onDelete={handleDelete}
+            onMarkReturned={handleMarkReturned}
           />
         ))}
       </section>

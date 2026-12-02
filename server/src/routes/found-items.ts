@@ -2,9 +2,11 @@ import { Router, type Response } from 'express'
 import type { ZodError } from 'zod'
 import { prisma } from '../lib/prisma.js'
 import { hashAnswer } from '../lib/answer.js'
+import { normalizeText } from '../lib/text.js'
 import {
   createFoundItemSchema,
   idParamSchema,
+  listQuerySchema,
   updateFoundItemSchema,
 } from '../schemas/found-item.js'
 
@@ -35,13 +37,28 @@ function sendNotFound(res: Response) {
   res.status(404).json({ error: 'Found item not found' })
 }
 
-// GET /api/found-items – newest first
-foundItemsRouter.get('/', async (_req, res) => {
+// GET /api/found-items?q=&category=&status= – newest first
+foundItemsRouter.get('/', async (req, res) => {
+  const query = listQuerySchema.safeParse(req.query)
+  if (!query.success) return sendValidationError(res, query.error)
+  const { q, category, status } = query.data
+
   const items = await prisma.foundItem.findMany({
+    where: { category, status },
     select: publicFields,
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
   })
-  res.json(items)
+
+  // Filtered in JavaScript because SQLite cannot ignore Vietnamese diacritics.
+  const search = normalizeText(q ?? '')
+  if (search === '') return res.json(items)
+  res.json(
+    items.filter((item) =>
+      [item.title, item.description, item.foundLocation].some((text) =>
+        normalizeText(text).includes(search),
+      ),
+    ),
+  )
 })
 
 // GET /api/found-items/:id

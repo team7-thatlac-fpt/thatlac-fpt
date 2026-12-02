@@ -14,7 +14,15 @@ export function Constellation() {
     const mouse = { x: -999, y: -999 }
     let points: { x: number; y: number; vx: number; vy: number }[] = []
 
+    let tint = '170, 190, 255'
+    const readTint = () => {
+      tint = getComputedStyle(canvas).getPropertyValue('--net').trim() || tint
+    }
+    const themeWatcher = new MutationObserver(readTint)
+    themeWatcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+
     const resize = () => {
+      readTint()
       width = canvas.offsetWidth
       height = canvas.offsetHeight
       const ratio = Math.min(window.devicePixelRatio || 1, 2)
@@ -44,11 +52,11 @@ export function Constellation() {
       points.forEach((p, i) => {
         p.x = (p.x + p.vx + width) % width
         p.y = (p.y + p.vy + height) % height
-        context.fillStyle = 'rgba(255,255,255,0.75)'
+        context.fillStyle = `rgba(${tint}, 0.85)`
         context.beginPath()
         context.arc(p.x, p.y, 1.6, 0, Math.PI * 2)
         context.fill()
-        for (let j = i + 1; j < points.length; j++) link(p.x, p.y, points[j].x, points[j].y, 105, '170,190,255')
+        for (let j = i + 1; j < points.length; j++) link(p.x, p.y, points[j].x, points[j].y, 105, tint)
         link(p.x, p.y, mouse.x, mouse.y, 190, '255,170,100')
       })
       frame = requestAnimationFrame(draw)
@@ -66,6 +74,7 @@ export function Constellation() {
     window.addEventListener('pointermove', onMove, { passive: true })
     return () => {
       cancelAnimationFrame(frame)
+      themeWatcher.disconnect()
       window.removeEventListener('resize', resize)
       window.removeEventListener('pointermove', onMove)
     }

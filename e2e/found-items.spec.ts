@@ -11,6 +11,13 @@ test('a member posts an item, a guest claims it, the member closes it', async ({
   // Guest: can browse, but posting asks for an account
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'From lost to returned in four steps' })).toBeVisible()
+  // bright by default, dark on demand, and the choice survives a reload
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.getByRole('button', { name: 'Switch to dark mode' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.getByRole('button', { name: 'Switch to light mode' }).click()
   await page.getByRole('link', { name: 'Found items', exact: true }).click()
   await expect(page.getByText('Browsing as guest')).toBeVisible()
   await page.getByRole('button', { name: '+ Post a found item' }).click()

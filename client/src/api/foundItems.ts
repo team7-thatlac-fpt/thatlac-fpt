@@ -1,4 +1,4 @@
-import type { FoundItem, FoundItemInput } from '../types'
+import type { FoundItem, FoundItemInput, ListFilters } from '../types'
 
 const BASE = '/api/found-items'
 
@@ -15,8 +15,12 @@ async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return (res.status === 204 ? undefined : await res.json()) as T
 }
 
-export function listFoundItems(): Promise<FoundItem[]> {
-  return request<FoundItem[]>(BASE)
+export function listFoundItems(filters: ListFilters): Promise<FoundItem[]> {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(filters)) {
+    if (value.trim() !== '') params.set(key, value.trim())
+  }
+  return request<FoundItem[]>(`${BASE}?${params}`)
 }
 
 export function createFoundItem(input: FoundItemInput): Promise<FoundItem> {

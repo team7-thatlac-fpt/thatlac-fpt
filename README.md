@@ -55,10 +55,10 @@ Stop with `Ctrl + C`.
 | `cd server && npx prisma studio` | browse the database in the browser |
 | `npm test` | not set up yet (Session 4) |
 
-## API (US-01)
+## API (US-01, US-02)
 | Method | Path | Result |
 |--------|------|--------|
-| GET | `/api/found-items` | 200, list (newest first) |
+| GET | `/api/found-items?q=&category=&status=` | 200, list (newest first). All filters are optional; `q` ignores case and Vietnamese diacritics. 400 for an unknown category or status |
 | GET | `/api/found-items/:id` | 200, or 404 `{ "error": "Found item not found" }` |
 | POST | `/api/found-items` | 201, or 400 `{ "error": "..." }` |
 | PUT | `/api/found-items/:id` | 200, 400 or 404 |

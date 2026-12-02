@@ -7,9 +7,12 @@ import {
 } from '../api/foundItems'
 import { FoundItemCard } from '../components/FoundItemCard'
 import { FoundItemForm } from '../components/FoundItemForm'
-import type { FoundItem, FoundItemInput } from '../types'
+import { SearchBar } from '../components/SearchBar'
+import type { Category, FoundItem, FoundItemInput } from '../types'
 
 // Which form is open: none, the "post" form, or the edit form for one item.
+const SEARCH_DEBOUNCE_MS = 300
+
 type FormState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; item: FoundItem }
 
 export function FoundItemsPage() {
@@ -17,23 +20,51 @@ export function FoundItemsPage() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [form, setForm] = useState<FormState>({ mode: 'closed' })
+  const [query, setQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
+  const [category, setCategory] = useState<Category | ''>('')
+  const [reloadCount, setReloadCount] = useState(0)
+
+  const isFiltering = debouncedQuery.trim() !== '' || category !== ''
+
+  // Wait until the user pauses typing before asking the server.
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(query), SEARCH_DEBOUNCE_MS)
+    return () => clearTimeout(timer)
+  }, [query])
 
   useEffect(() => {
-    listFoundItems()
-      .then(setItems)
-      .catch((err: Error) => setLoadError(err.message))
-      .finally(() => setLoading(false))
-  }, [])
+    let outdated = false // ignore answers that arrive after the filters changed again
+    listFoundItems({ q: debouncedQuery, category, status: 'open' })
+      .then((result) => {
+        if (outdated) return
+        setItems(result)
+        setLoadError('')
+      })
+      .catch((err: Error) => {
+        if (!outdated) setLoadError(err.message)
+      })
+      .finally(() => {
+        if (!outdated) setLoading(false)
+      })
+    return () => {
+      outdated = true
+    }
+  }, [debouncedQuery, category, reloadCount])
 
   async function handleCreate(input: FoundItemInput) {
-    const created = await createFoundItem(input)
-    setItems((prev) => [created, ...prev]) // newest at the top (US-01 AC1)
+    await createFoundItem(input)
+    // Clear the filters so the new item is visible at the top (US-01 AC1).
+    setQuery('')
+    setDebouncedQuery('')
+    setCategory('')
+    setReloadCount((n) => n + 1)
     setForm({ mode: 'closed' })
   }
 
   async function handleUpdate(id: number, input: FoundItemInput) {
-    const updated = await updateFoundItem(id, input)
-    setItems((prev) => prev.map((item) => (item.id === id ? updated : item)))
+    await updateFoundItem(id, input)
+    setReloadCount((n) => n + 1)
     setForm({ mode: 'closed' })
   }
 
@@ -72,6 +103,13 @@ export function FoundItemsPage() {
         />
       )}
 
+      <SearchBar
+        query={query}
+        category={category}
+        onQueryChange={setQuery}
+        onCategoryChange={setCategory}
+      />
+
       {loading && <p className="muted">Loading…</p>}
       {loadError && (
         <p className="error" role="alert">
@@ -79,7 +117,9 @@ export function FoundItemsPage() {
         </p>
       )}
       {!loading && !loadError && items.length === 0 && (
-        <p className="muted">No found items yet. Found something? Post it!</p>
+        <p className="muted">
+          {isFiltering ? 'No items match your search' : 'No found items yet. Found something? Post it!'}
+        </p>
       )}
 
       <section className="item-list">

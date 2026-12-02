@@ -43,6 +43,13 @@ export interface FoundItemInput {
   verificationAnswer: string
 }
 
+// Filters of the list page (US-02). Empty values mean "no filter".
+export interface ListFilters {
+  q: string
+  category: Category | ''
+  status: ItemStatus | ''
+}
+
 export function categoryLabel(value: Category): string {
   return CATEGORIES.find((c) => c.value === value)?.label ?? value
 }

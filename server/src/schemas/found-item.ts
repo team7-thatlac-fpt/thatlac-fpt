@@ -76,6 +76,24 @@ export const updateFoundItemSchema = z.object({
     .optional(),
 })
 
+// GET /api/found-items?q=&category=&status= (US-02). Empty values mean "no filter".
+const emptyToUndefined = (value: unknown) => (value === '' ? undefined : value)
+
+export const listQuerySchema = z.object({
+  q: z
+    .string({ error: 'Search text is invalid' })
+    .max(100, 'Search text must be at most 100 characters')
+    .optional(),
+  category: z.preprocess(
+    emptyToUndefined,
+    z.enum(CATEGORIES, { error: 'Category is invalid' }).optional(),
+  ),
+  status: z.preprocess(
+    emptyToUndefined,
+    z.enum(['open', 'returned'], { error: 'Status is invalid' }).optional(),
+  ),
+})
+
 export const idParamSchema = z.coerce
   .number({ error: 'Invalid id' })
   .int('Invalid id')

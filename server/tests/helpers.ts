@@ -16,7 +16,7 @@ export function itemBody(overrides: Record<string, unknown> = {}) {
     category: 'wallet',
     description: '',
     foundLocation: 'Library, 2nd floor',
-    foundDate: '2026-11-30',
+    foundDate: '2026-01-15',
     keptAt: 'Security office',
     finderName: 'Triet',
     finderContact: '0909000111',

@@ -76,6 +76,13 @@ export const updateFoundItemSchema = z.object({
     .optional(),
 })
 
+// POST /api/found-items/:id/claims (US-03)
+export const claimSchema = z.object({
+  claimantName: requiredText('Your name', 50),
+  claimantContact: requiredText('Your contact', 100),
+  answer: requiredText('Answer', 50),
+})
+
 // GET /api/found-items?q=&category=&status= (US-02). Empty values mean "no filter".
 const emptyToUndefined = (value: unknown) => (value === '' ? undefined : value)
 

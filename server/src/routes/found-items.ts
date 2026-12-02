@@ -1,9 +1,10 @@
 import { Router, type Response } from 'express'
 import type { ZodError } from 'zod'
 import { prisma } from '../lib/prisma.js'
-import { hashAnswer } from '../lib/answer.js'
+import { hashAnswer, verifyAnswer } from '../lib/answer.js'
 import { normalizeText } from '../lib/text.js'
 import {
+  claimSchema,
   createFoundItemSchema,
   idParamSchema,
   listQuerySchema,
@@ -11,6 +12,8 @@ import {
 } from '../schemas/found-item.js'
 
 export const foundItemsRouter = Router()
+
+const MAX_WRONG_ATTEMPTS = 3
 
 // Public fields only: finderContact and answerHash are never sent (PRD US-01 AC5).
 const publicFields = {
@@ -116,4 +119,52 @@ foundItemsRouter.delete('/:id', async (req, res) => {
   const result = await prisma.foundItem.deleteMany({ where: { id: id.data } })
   if (result.count === 0) return sendNotFound(res)
   res.status(204).end()
+})
+
+// POST /api/found-items/:id/claims – the only way to get the finder's contact (US-03)
+foundItemsRouter.post('/:id/claims', async (req, res) => {
+  const id = idParamSchema.safeParse(req.params.id)
+  if (!id.success) return sendValidationError(res, id.error)
+
+  const parsed = claimSchema.safeParse(req.body ?? {})
+  if (!parsed.success) return sendValidationError(res, parsed.error)
+
+  const item = await prisma.foundItem.findUnique({ where: { id: id.data } })
+  if (!item) return sendNotFound(res)
+  if (item.status === 'returned') {
+    return res.status(409).json({ error: 'This item has already been returned' })
+  }
+
+  const claimantContact = parsed.data.claimantContact.toLowerCase().replace(/s+/g, '')
+
+  // Save the attempt first, then count the failed ones before it. Requests sent in
+  // parallel each see the earlier rows, so they cannot get extra guesses.
+  const attempt = await prisma.claimAttempt.create({
+    data: { foundItemId: item.id, claimantName: parsed.data.claimantName, claimantContact },
+  })
+  const earlierFailures = await prisma.claimAttempt.count({
+    where: { foundItemId: item.id, claimantContact, success: false, id: { lt: attempt.id } },
+  })
+
+  if (earlierFailures >= MAX_WRONG_ATTEMPTS) {
+    await prisma.claimAttempt.delete({ where: { id: attempt.id } })
+    return res.status(429).json({
+      error: 'Too many wrong attempts for this item. Please contact the security office.',
+    })
+  }
+
+  if (!verifyAnswer(parsed.data.answer, item.answerHash)) {
+    const attemptsLeft = MAX_WRONG_ATTEMPTS - earlierFailures - 1
+    return res.status(403).json({
+      error: `Wrong answer. ${attemptsLeft} attempt${attemptsLeft === 1 ? '' : 's'} left`,
+      attemptsLeft,
+    })
+  }
+
+  await prisma.claimAttempt.update({ where: { id: attempt.id }, data: { success: true } })
+  res.json({
+    finderName: item.finderName,
+    finderContact: item.finderContact,
+    keptAt: item.keptAt,
+  })
 })

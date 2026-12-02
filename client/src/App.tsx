@@ -13,6 +13,8 @@ import { type Page, useRoute } from './router'
 import type { Stats, User } from './types'
 import './App.css'
 import './v4.css'
+import './v5.css'
+import './auth.css'
 
 const ROLE_LABEL = { member: 'Member', admin: 'Admin' }
 

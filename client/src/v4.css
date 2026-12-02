@@ -163,3 +163,6 @@ tbody tr:hover { background: #fff7f0; }
   .shelves, .proof, .arch, .entities { grid-template-columns: 1fr; }
   .band { padding-block: 3.5rem; }
 }
+
+.more { display: grid; justify-items: center; gap: 0.6rem; margin-top: 2rem; }
+.marquee-track { animation-duration: 90s; }

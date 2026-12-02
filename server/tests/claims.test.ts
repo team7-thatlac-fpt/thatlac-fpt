@@ -26,6 +26,7 @@ describe('US-03 claim an item', () => {
     const res = await claim('  mau do ')
     expect(res.status).toBe(200)
     expect(res.body).toEqual({
+      pickupCode: expect.stringMatching(/^[2-9A-HJ-NP-Z]{6}$/),
       finderName: 'Triet',
       finderContact: 'SECRET-CONTACT',
       keptAt: 'Security office',

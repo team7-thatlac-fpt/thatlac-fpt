@@ -6,17 +6,20 @@ import { categoryLabel, type FoundItem } from '../types'
 import { CategoryIcon } from './CategoryIcon'
 import { ClaimHistory } from './ClaimHistory'
 import { ClaimPanel } from './ClaimPanel'
+import { HandoverPanel } from './HandoverPanel'
 
 interface Props {
   item: FoundItem
   onEdit?: (item: FoundItem) => void
   onDelete?: (item: FoundItem) => void
   onMarkReturned?: (item: FoundItem) => void
+  onHandover?: (item: FoundItem) => void
 }
 
-export function FoundItemCard({ item, onEdit, onDelete, onMarkReturned }: Props) {
+export function FoundItemCard({ item, onEdit, onDelete, onMarkReturned, onHandover }: Props) {
   const [claiming, setClaiming] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
+  const [handing, setHanding] = useState(false)
   const open = item.status === 'open'
   const ref = useReveal<HTMLElement>()
 
@@ -56,6 +59,11 @@ export function FoundItemCard({ item, onEdit, onDelete, onMarkReturned }: Props)
           <a className="detail-link" href={`#item/${item.id}`}>
             Details
           </a>
+          {item.canManage && open && onHandover && (
+            <button type="button" className="ghost" aria-expanded={handing} onClick={() => setHanding((v) => !v)}>
+              Enter pick-up code
+            </button>
+          )}
           {item.canManage && open && onMarkReturned && (
             <button type="button" className="ghost" onClick={() => onMarkReturned(item)}>
               Mark as returned
@@ -84,6 +92,7 @@ export function FoundItemCard({ item, onEdit, onDelete, onMarkReturned }: Props)
         </div>
         {claiming && open && <ClaimPanel item={item} onClose={() => setClaiming(false)} />}
         {showHistory && <ClaimHistory itemId={item.id} />}
+        {handing && open && onHandover && <HandoverPanel itemId={item.id} onDone={() => onHandover(item)} />}
       </div>
     </article>
   )

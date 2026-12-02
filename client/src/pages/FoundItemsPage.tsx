@@ -13,6 +13,7 @@ import type { Category, FoundItem, FoundItemInput, User } from '../types'
 
 // Which form is open: none, the "post" form, or the edit form for one item.
 const SEARCH_DEBOUNCE_MS = 300
+const PAGE_SIZE = 24
 
 type FormState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; item: FoundItem }
 
@@ -32,6 +33,7 @@ export function FoundItemsPage({ user = null, initialCategory = '', onNeedAccoun
   const [debouncedQuery, setDebouncedQuery] = useState('')
   const [category, setCategory] = useState<Category | ''>(initialCategory)
   const [oldestFirst, setOldestFirst] = useState(false)
+  const [limit, setLimit] = useState(PAGE_SIZE)
   const [reloadCount, setReloadCount] = useState(0)
   const [showReturned, setShowReturned] = useState(false)
   const [onlyMine, setOnlyMine] = useState(false)
@@ -165,7 +167,7 @@ export function FoundItemsPage({ user = null, initialCategory = '', onNeedAccoun
       )}
 
       <section className="tags">
-        {(oldestFirst ? [...items].reverse() : items).map((item) => (
+        {(oldestFirst ? [...items].reverse() : items).slice(0, limit).map((item) => (
           <FoundItemCard
             key={item.id}
             item={item}
@@ -175,9 +177,23 @@ export function FoundItemsPage({ user = null, initialCategory = '', onNeedAccoun
             }}
             onDelete={handleDelete}
             onMarkReturned={handleMarkReturned}
+            onHandover={(i) => {
+              setItems((prev) => prev.map((x) => (x.id === i.id ? { ...x, status: 'returned' } : x)))
+              onChanged?.()
+            }}
           />
         ))}
       </section>
+      {items.length > limit && (
+        <div className="more">
+          <p className="muted">
+            Showing {limit} of {items.length}
+          </p>
+          <button type="button" onClick={() => setLimit((n) => n + PAGE_SIZE)}>
+            Show more items
+          </button>
+        </div>
+      )}
     </main>
   )
 }

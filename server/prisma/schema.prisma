@@ -64,6 +64,8 @@ model ClaimAttempt {
   claimantName    String
   claimantContact String // lowercased, spaces removed: used to count wrong tries
   success         Boolean   @default(false)
+  pickupCodeHash  String? // hash of the one-time code given to a right answer (US-14)
+  handedOverAt    DateTime? // set when the finder confirms that code
   createdAt       DateTime  @default(now())
 
   @@index([foundItemId, claimantContact])

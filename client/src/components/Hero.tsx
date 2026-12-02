@@ -1,4 +1,5 @@
 import { useCountUp, useParallax } from '../effects'
+import { Constellation } from './Constellation'
 import type { Stats } from '../types'
 
 // A campus skyline at dusk, drawn here so every layer can move at its own depth.
@@ -59,13 +60,17 @@ export function Hero({ stats, onBrowse }: { stats: Stats | null; onBrowse: () =>
       <div className="layer sky" aria-hidden="true" />
       <div className="layer stars" aria-hidden="true" />
       <div className="layer glow" aria-hidden="true" />
+      <div className="layer aurora" aria-hidden="true" />
+      <Constellation />
       <Skyline layer="far" seed={3} height={210} />
       <Skyline layer="mid" seed={8} height={170} />
       <Skyline layer="near" seed={5} height={95} trees />
 
       <div className="hero-content">
         <div className="hero-text">
-          <h1>Lost it on campus? Check the shelf.</h1>
+          <h1>
+            Lost it on campus? <span className="shine">Check the shelf.</span>
+          </h1>
           <p>Items handed in by students and guards. Answer the finder's question to prove it is yours.</p>
           <div className="actions">
             <button type="button" className="big" onClick={onBrowse}>

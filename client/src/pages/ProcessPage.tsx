@@ -14,11 +14,12 @@ const USE_CASES: [string, string, string, string][] = [
   ['UC-11', 'Moderate reported posts', 'Admin', 'Resolve the report or delete the post'],
   ['UC-12', 'Manage member roles', 'Admin', 'An admin cannot change their own role'],
   ['UC-13', 'Statistics and CSV export', 'Admin', 'No contacts in the export; formulas are defused'],
+  ['UC-14', 'Confirm hand-over with a pick-up code', 'Member', 'One code per right answer, stored as a hash'],
 ]
 
 const LANES: [string, string[]][] = [
-  ['Finder (member)', ['Find an item', 'Post it with a secret question', '', 'Receive the owner', 'Mark as returned']],
-  ['System', ['', 'Hash the answer, publish the tag', 'Check answer and limits', 'Reveal contact', 'Update timeline and statistics']],
+  ['Finder (member)', ['Find an item', 'Post it with a secret question', '', 'Receive the owner', 'Type the pick-up code']],
+  ['System', ['', 'Hash the answer, publish the tag', 'Check answer and limits', 'Reveal contact and issue a code', 'Verify code, close the item']],
   ['Owner (guest)', ['Lose an item', 'Search the shelf', 'Answer the question', 'Collect the item', '']],
 ]
 

@@ -42,6 +42,11 @@ export function ClaimPanel({ item, onClose }: Props) {
           ))}
         </span>
         <p className="stamp">Correct! Contact the finder to pick it up</p>
+        <p className="code" aria-label="Your pick-up code">
+          <span>Your pick-up code</span>
+          <strong>{result.pickupCode}</strong>
+          <small>Show it when you collect the item. It is shown only once.</small>
+        </p>
         <dl>
           <dt>Finder</dt>
           <dd>{result.finderName}</dd>

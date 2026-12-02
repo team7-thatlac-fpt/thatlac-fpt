@@ -46,6 +46,7 @@ test('a member posts an item, a guest claims it, the member closes it', async ({
   await card.getByLabel('Your answer').fill('green')
   await card.getByRole('button', { name: 'Check my answer' }).click()
   await expect(card.getByRole('status')).toContainText('an@example.com')
+  const code = await card.getByLabel('Your pick-up code').locator('strong').innerText()
 
   // Guest: opens the detail page, reads the timeline, reports the post
   await card.getByRole('link', { name: 'Details' }).click()
@@ -65,7 +66,9 @@ test('a member posts an item, a guest claims it, the member closes it', async ({
   await card.getByRole('button', { name: 'Who tried?' }).click()
   await expect(card).toContainText('binh@example.com')
   page.on('dialog', (confirm) => confirm.accept())
-  await card.getByRole('button', { name: 'Mark as returned' }).click()
+  await card.getByRole('button', { name: 'Enter pick-up code' }).click()
+  await card.getByLabel('Pick-up code', { exact: true }).fill(code)
+  await card.getByRole('button', { name: 'Confirm hand-over' }).click()
   await expect(card.getByText('Returned', { exact: true })).toBeVisible()
   await card.getByRole('button', { name: 'Delete' }).click()
   await expect(card).toHaveCount(0)

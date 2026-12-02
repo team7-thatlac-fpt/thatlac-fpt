@@ -2,7 +2,7 @@
 
 ## Project
 Thất Lạc FPT – a lost & found web app for FPT University students: finders post found items, owners search them and claim one by answering the finder's verification question.
-Spec: `docs/PRD.md` (user stories US-01..US-04 are Must). Problem: `docs/problem-statement.md`.
+Spec: `docs/PRD.md` (user stories US-01..US-04 are Must; US-04 not built yet). Problem: `docs/problem-statement.md`.
 
 ## Stack
 - `client/`: React 19 + Vite + TypeScript (plain CSS, no UI library, no router yet)
@@ -63,3 +63,8 @@ docs/                      PRD, problem statement, notes/us-XX.md
 - Do not add npm dependencies without asking first and explaining why.
 - Only implement what is asked. List suggestions separately.
 - If something in the PRD is unclear, ask instead of guessing.
+- Implement one plan step at a time; save the plan and progress in `docs/notes/us-XX.md`.
+- Use `git add -A` (not `commit -am`) so new files are included; check `git status` after.
+- Empty query parameters mean "no filter", not "match nothing".
+- For every endpoint that touches private data, ask: can another request path read or reset it? (US-03)
+- Test with a separate database: `DATABASE_URL="file:./test.db"`, never delete `dev.db` data.

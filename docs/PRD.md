@@ -88,7 +88,7 @@ See *Out of scope*.
 - **US-11 Reopen** – the owner of a post puts a returned item back on the shelf.
 - **US-12 My activity** – a member sees own posts, claim results and matches.
 - **US-13 Admin tools** – moderation, role management, statistics, CSV export.
-US-05 (lost report), US-06 (photo) and US-07 (statistics) are built as well. Details: .
+US-05 (lost report), US-06 (photo) and US-07 (statistics) are built as well. Details: `docs/USE_CASES.md`.
 
 ## 4. Data model (first version)
 | Entity | Key fields | Relations |

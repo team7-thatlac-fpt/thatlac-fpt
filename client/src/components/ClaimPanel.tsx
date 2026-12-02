@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react'
+import { type CSSProperties, type FormEvent, useState } from 'react'
 import { claimFoundItem } from '../api/foundItems'
 import { errorMessage } from '../api/request'
 import type { ClaimResult, FoundItem } from '../types'
@@ -36,6 +36,11 @@ export function ClaimPanel({ item, onClose }: Props) {
   if (result) {
     return (
       <div className="panel panel-success" role="status">
+        <span className="confetti" aria-hidden="true">
+          {Array.from({ length: 18 }, (_, i) => (
+            <i key={i} style={{ '--i': i } as CSSProperties} />
+          ))}
+        </span>
         <p className="stamp">Correct! Contact the finder to pick it up</p>
         <dl>
           <dt>Finder</dt>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getCurrentUser, getStats, logout } from './api/account'
 import { AuthDialog } from './components/AuthDialog'
+import { Hero, HowItWorks } from './components/Hero'
 import { DashboardPage } from './pages/DashboardPage'
 import { FoundItemsPage } from './pages/FoundItemsPage'
 import { LostReportsPage } from './pages/LostReportsPage'
@@ -91,16 +92,10 @@ function App() {
       </header>
 
       {current === 'found' && (
-        <section className="hero">
-          <h1>Lost it on campus? Check the shelf.</h1>
-          <p>Items handed in by students and guards. Answer the finder's question to prove it is yours.</p>
-          {stats && (
-            <p className="tally">
-              <strong>{stats.open}</strong> waiting for an owner, <strong>{stats.returned}</strong> already
-              returned
-            </p>
-          )}
-        </section>
+        <Hero
+          stats={stats}
+          onBrowse={() => document.getElementById('shelf')?.scrollIntoView({ behavior: 'smooth' })}
+        />
       )}
 
       {/* the key reloads lists after sign-in or sign-out, because permissions change */}
@@ -109,9 +104,13 @@ function App() {
       )}
       {current === 'lost' && <LostReportsPage key={user?.id ?? 'guest'} user={user} onNeedAccount={needAccount} />}
       {current === 'dashboard' && <DashboardPage />}
+      {current === 'found' && <HowItWorks />}
 
       <footer className="footer">
-        Team 7, The Modern AI Software Developer. A student project, not an official FPT University service.
+        Team 7, The Modern AI Software Developer. A student project, not an official FPT University service.{' '}
+        <a href="/hero/CREDITS.md">
+          Demo photo credits
+        </a>
       </footer>
 
       {signingIn && (

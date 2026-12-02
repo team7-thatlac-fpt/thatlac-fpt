@@ -1,5 +1,6 @@
 // Demo data. Runs only when SEED_ADMIN_PASSWORD and SEED_MEMBER_PASSWORD are set,
 // and does nothing if the demo admin already exists. Build the server first.
+import { readFileSync } from 'node:fs'
 import { PrismaClient } from '@prisma/client'
 import { hashAnswer } from '../dist/lib/answer.js'
 import { hashPassword } from '../dist/lib/password.js'
@@ -12,6 +13,9 @@ if (!adminPassword || !memberPassword) {
 }
 
 const prisma = new PrismaClient()
+// Freely licensed pictures, see demo-photos/CREDITS.md
+const photoFor = (category) =>
+  'data:image/jpeg;base64,' + readFileSync(new URL(`./demo-photos/${category}.jpg`, import.meta.url)).toString('base64')
 const daysAgo = (n) => new Date(Date.now() - n * 86_400_000)
 const date = (n) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(daysAgo(n))
 
@@ -27,13 +31,13 @@ if (await prisma.user.findUnique({ where: { email: 'admin@thatlac.demo' } })) {
 
   // All people, phone numbers and e-mail addresses below are made up.
   const items = [
-    ['Student card with an orange lanyard', 'card', 'Library, 2nd floor', 'Security office, Alpha building', 'What is printed on the lanyard?', 'FPT Edu', 1, 'open'],
-    ['Black leather wallet', 'wallet', 'Canteen, ground floor', 'Security office, Alpha building', 'What picture is inside the wallet?', 'a cat', 2, 'open'],
+    ['Orange lanyard with a card holder', 'card', 'Library, 2nd floor', 'Security office, Alpha building', 'Whose name is on the card that was inside?', 'Nam', 1, 'open'],
+    ['Black textured leather wallet', 'wallet', 'Canteen, ground floor', 'Security office, Alpha building', 'What picture is inside the wallet?', 'a cat', 2, 'open'],
     ['White wireless earbuds', 'electronics', 'Room 304, Beta building', 'With the finder', 'What sticker is on the case?', 'star', 3, 'open'],
-    ['Bunch of keys with a bear keychain', 'keys', 'Motorbike parking lot', 'Parking guard booth', 'How many keys are on the ring?', '3', 5, 'open'],
-    ['Blue steel water bottle', 'bottle', 'Sports hall', 'Sports hall front desk', 'Which name tag colour is on the cap?', 'yellow', 8, 'returned'],
-    ['Grey hoodie', 'clothing', 'Room 201, Gamma building', 'Student affairs office', 'What is in the front pocket?', 'a bus ticket', 12, 'returned'],
-    ['Calculus notebook', 'book', 'Self-study area', 'Library counter', 'What is drawn on the first page?', 'a rocket', 16, 'open'],
+    ['Silver key with a round metal tag', 'keys', 'Motorbike parking lot', 'Parking guard booth', 'Which locker number does this key open?', '27', 5, 'open'],
+    ['Black water bottle with a sticker', 'bottle', 'Sports hall', 'Sports hall front desk', 'What is written under the bottom of the bottle?', 'gym', 8, 'returned'],
+    ['Knitted grey cardigan', 'clothing', 'Room 201, Gamma building', 'Student affairs office', 'What was left in the pocket?', 'a bus ticket', 12, 'open'],
+    ['Lined notebook with a yellow pencil', 'book', 'Self-study area', 'Library counter', 'What is drawn on the first page?', 'a rocket', 16, 'returned'],
   ]
   for (const [title, category, foundLocation, keptAt, question, answer, age, status] of items) {
     await prisma.foundItem.create({
@@ -51,6 +55,7 @@ if (await prisma.user.findUnique({ where: { email: 'admin@thatlac.demo' } })) {
         createdAt: daysAgo(age),
         returnedAt: status === 'returned' ? daysAgo(Math.max(0, age - 3)) : null,
         ownerId: member.id,
+        photo: { create: { dataUrl: photoFor(category) } },
       },
     })
   }

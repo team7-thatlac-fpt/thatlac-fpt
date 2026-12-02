@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { photoUrl } from '../api/foundItems'
+import { tilt, useReveal } from '../effects'
 import { formatDate } from '../lib'
 import { categoryLabel, type FoundItem } from '../types'
 import { CategoryIcon } from './CategoryIcon'
@@ -17,10 +18,11 @@ export function FoundItemCard({ item, onEdit, onDelete, onMarkReturned }: Props)
   const [claiming, setClaiming] = useState(false)
   const [showHistory, setShowHistory] = useState(false)
   const open = item.status === 'open'
+  const ref = useReveal<HTMLElement>()
 
   return (
-    <article className={`tag tag-${item.status} cat-${item.category}`}>
-      <div className="stub">
+    <article ref={ref} className={`tag tag-${item.status} cat-${item.category}`}>
+      <div className="stub" {...tilt}>
         {item.hasPhoto ? (
           <img src={photoUrl(item)} alt={`Photo of ${item.title}`} loading="lazy" />
         ) : (

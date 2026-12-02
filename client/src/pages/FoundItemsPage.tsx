@@ -107,7 +107,7 @@ export function FoundItemsPage({ user = null, onNeedAccount, onChanged }: Props)
   }
 
   return (
-    <main className="page">
+    <main className="page" id="shelf">
       <SearchBar query={query} category={category} onQueryChange={setQuery} onCategoryChange={setCategory} />
 
       <div className="toolbar">

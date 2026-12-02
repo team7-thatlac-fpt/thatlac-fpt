@@ -2,8 +2,13 @@ import { type PointerEvent, useEffect, useRef, useState } from 'react'
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
 
-// How far each photo follows the mouse: [selector, pixels per mouse x, pixels per mouse y]
+// How far each layer follows the mouse: [selector, pixels per mouse x, pixels per mouse y]
 const DEPTHS: [string, number, number][] = [
+  ['.stars', -8, 0],
+  ['.glow', -22, 0],
+  ['.far', -10, 0],
+  ['.mid', -20, 0],
+  ['.near', -34, 0],
   ['.float-a', 18, 12],
   ['.float-b', 32, 20],
   ['.float-c', 46, 28],
@@ -47,6 +52,28 @@ export function useParallax<T extends HTMLElement>() {
     }
   }, [])
   return ref
+}
+
+// Marks <html> while the page is moving, so decorative loops can rest until it stops.
+export function useScrollRest() {
+  useEffect(() => {
+    const root = document.documentElement
+    let timer = 0
+    const onScroll = () => {
+      if (!timer) root.classList.add('scrolling')
+      else window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        root.classList.remove('scrolling')
+        timer = 0
+      }, 160)
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.clearTimeout(timer)
+      root.classList.remove('scrolling')
+      window.removeEventListener('scroll', onScroll)
+    }
+  }, [])
 }
 
 // Fades an element in the first time it scrolls into view.

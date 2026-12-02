@@ -1,48 +1,49 @@
-/* Performance pass: only transform and opacity keep animating; costly filters are gone. */
+/* Smoothness without losing the effects: every effect stays; the ones that cost something
+   rest only while the page is actually scrolling, and nothing animates layout. */
 
-/* Layers are moved by the script now (see effects.ts). */
 .sky, .stars, .glow, .far, .mid, .near, .hero-text { transform: none; }
 .collage .float-a, .collage .float-b, .collage .float-c { translate: none; }
-.sky, .glow, .far, .mid, .near, .collage figure, .marquee-track { will-change: transform, translate; }
+.sky, .stars, .glow, .aurora, .far, .mid, .near, .collage figure, .marquee-track { will-change: transform; }
+.stars, .glow, .far, .mid, .near, .collage figure { transition: translate 0.35s ease-out; }
 
-/* Everything in the hero rests while it is off screen. */
-.hero.offscreen *, .hero.offscreen { animation-play-state: paused !important; }
-
-/* Hundreds of flickering windows repainted the whole skyline on every frame. */
-.window { animation: none; }
-/* A huge blurred, blended layer is the most expensive thing a browser can animate. */
-.aurora, :root[data-theme='light'] .aurora { filter: none; mix-blend-mode: normal; animation: none; opacity: 0.35; }
-/* These animated background positions, which means repainting every frame. */
-.shine { animation: none; background-position: 30% 0; }
-.page-banner, :root[data-theme='light'] .page-banner { animation: none; }
-.lab::before, .trust::before, .auth-art::before { animation: none; }
-.pipe:not(:last-child)::after { animation: none; }
-
-/* margin-top animation forced a layout on every frame */
+/* the photos float with transform (margin-top forced a layout on every frame) */
 @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
 
-/* Blurring what is behind a surface is recomputed on every scroll step. */
-.topbar, .big-link, .tag-number, .how li, .scanner, .dialog::backdrop, .auth::backdrop { backdrop-filter: none; }
+/* northern lights: soft gradients that drift, without a live blur filter */
+.aurora, :root[data-theme='light'] .aurora { filter: none; mix-blend-mode: normal; opacity: 0.42; }
+:root[data-theme='light'] .aurora { opacity: 0.5; }
+
+/* a few windows flicker, not hundreds */
+.window { animation: none; }
+.window:nth-of-type(7n) { animation: flicker 6s ease-in-out infinite alternate; }
+
+/* the shelf banner: the colours slide on their own layer instead of repainting the banner */
+.page-banner, :root[data-theme='light'] .page-banner { position: relative; overflow: hidden; isolation: isolate; animation: none; }
+.page-banner::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 300%; z-index: -1; background: linear-gradient(100deg, #0e1531, #26306b 18%, #6a4386 33%, #1d3a78 50%, #3b2f7d 66%, #7a3f6e 82%, #0e1531); animation: banner 16s ease-in-out infinite alternate; will-change: transform; }
+:root[data-theme='light'] .page-banner::before { background: linear-gradient(100deg, #38bdf8, #818cf8 17%, #e879f9 33%, #fb923c 50%, #f472b6 66%, #818cf8 83%, #2dd4bf); }
+@keyframes banner { to { transform: translateX(-66.6%); } }
+
+/* the colour-shifting title */
+.shine { animation: shine 6s linear infinite; }
+
+/* frosted bar: nearly opaque, so nothing has to be blurred on every scroll step */
+.topbar, .tag-number, .big-link { backdrop-filter: none; }
 .topbar { background: #0b1330f2; }
 :root[data-theme='light'] .topbar { background: #fffffff5; }
-.marquee { mask-image: none; }
 
-/* Sections far below the fold are not laid out or painted until they come close. */
+/* ---- while the page is moving, decorative loops hold their pose ---- */
+html.scrolling .shine,
+html.scrolling .window,
+html.scrolling .aurora,
+html.scrolling .stars,
+html.scrolling .glow,
+html.scrolling .collage figure,
+html.scrolling .page-banner::before,
+html.scrolling button.big::after { animation-play-state: paused; }
+.hero.offscreen .collage figure, .hero.offscreen .aurora, .hero.offscreen .shine, .hero.offscreen .window { animation-play-state: paused; }
+
+/* far-away sections are prepared only when they come close */
 .home > .trust, .home > .band-tint, .home > .band-dark, .home > .faq { content-visibility: auto; contain-intrinsic-size: auto 700px; }
-.tags > .tag { content-visibility: auto; contain-intrinsic-size: auto 560px; }
-
-/* ---- second pass: the first screen ---- */
-/* No decorative loops on the large layers; only the three photos and the strip move by themselves. */
-.stars, .glow, button.big::after { animation: none; }
-button.big::after { display: none; }
-.hero h1, .hero .tally dd, :root[data-theme='light'] .hero h1, :root[data-theme='light'] .hero .tally dd { text-shadow: none; }
-.hero-text { opacity: 1; }
-.collage figure { transition: translate 0.35s ease-out; box-shadow: 0 14px 28px #1b215033; }
-.far, .mid, .near { translate: none; }
-.hero.offscreen, .hero.offscreen * { animation-play-state: running !important; }
-.hero.offscreen .collage figure { animation-play-state: paused !important; }
-.marquee { content-visibility: auto; contain-intrinsic-size: auto 117px; }
-.marquee a { box-shadow: none; }
 
 /* Scroll parallax run by the browser itself, off the main thread (where supported). */
 @supports (animation-timeline: scroll()) {
@@ -55,8 +56,8 @@ button.big::after { display: none; }
     .sky, .far, .mid, .hero-text, .collage { animation-timeline: scroll(root); animation-range: 0 900px; }
   }
 }
-@keyframes depth-sky { to { transform: translateY(250px); } }
-@keyframes depth-far { to { transform: translateY(170px); } }
-@keyframes depth-mid { to { transform: translateY(90px); } }
-@keyframes depth-text { to { transform: translateY(110px); } }
-@keyframes depth-photos { to { transform: translateY(-170px); } }
+@keyframes depth-sky { to { transform: translateY(300px); } }
+@keyframes depth-far { to { transform: translateY(200px); } }
+@keyframes depth-mid { to { transform: translateY(110px); } }
+@keyframes depth-text { to { transform: translateY(110px); opacity: 0; } }
+@keyframes depth-photos { to { transform: translateY(-220px); } }

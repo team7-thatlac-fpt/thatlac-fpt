@@ -10,6 +10,7 @@ import { HomePage } from './pages/HomePage'
 import { LostReportsPage } from './pages/LostReportsPage'
 import { ProcessPage } from './pages/ProcessPage'
 import { type Page, useRoute } from './router'
+import { useScrollRest } from './effects'
 import { useTheme } from './theme'
 import type { Stats, User } from './types'
 import './App.css'
@@ -23,6 +24,7 @@ const ROLE_LABEL = { member: 'Member', admin: 'Admin' }
 
 function App() {
   const route = useRoute()
+  useScrollRest()
   const { theme, toggle } = useTheme()
   const [user, setUser] = useState<User | null>(null)
   const [signingIn, setSigningIn] = useState(false)

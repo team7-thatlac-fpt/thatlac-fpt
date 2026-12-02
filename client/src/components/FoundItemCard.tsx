@@ -6,6 +6,7 @@ interface Props {
   item: FoundItem
   onEdit: (item: FoundItem) => void
   onDelete: (item: FoundItem) => void
+  onMarkReturned: (item: FoundItem) => void
 }
 
 // YYYY-MM-DD -> dd/mm/yyyy
@@ -14,7 +15,7 @@ function formatDate(value: string): string {
   return `${day}/${month}/${year}`
 }
 
-export function FoundItemCard({ item, onEdit, onDelete }: Props) {
+export function FoundItemCard({ item, onEdit, onDelete, onMarkReturned }: Props) {
   const [claiming, setClaiming] = useState(false)
 
   return (
@@ -39,6 +40,11 @@ export function FoundItemCard({ item, onEdit, onDelete }: Props) {
             Claim
           </button>
         )}
+        {item.status === 'open' && (
+          <button type="button" className="secondary" onClick={() => onMarkReturned(item)}>
+            Mark as returned
+          </button>
+        )}
         <button type="button" className="secondary" onClick={() => onEdit(item)}>
           Edit
         </button>
@@ -46,7 +52,7 @@ export function FoundItemCard({ item, onEdit, onDelete }: Props) {
           Delete
         </button>
       </div>
-      {claiming && <ClaimPanel item={item} onClose={() => setClaiming(false)} />}
+      {claiming && item.status === 'open' && <ClaimPanel item={item} onClose={() => setClaiming(false)} />}
     </article>
   )
 }

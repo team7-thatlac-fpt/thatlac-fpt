@@ -35,6 +35,10 @@ export function deleteFoundItem(id: number): Promise<void> {
   return request<void>(`${BASE}/${id}`, { method: 'DELETE' })
 }
 
+export function markFoundItemReturned(id: number): Promise<FoundItem> {
+  return request<FoundItem>(`${BASE}/${id}/return`, { method: 'POST' })
+}
+
 export function claimFoundItem(id: number, input: ClaimInput): Promise<ClaimResult> {
   return request<ClaimResult>(`${BASE}/${id}/claims`, { method: 'POST', body: JSON.stringify(input) })
 }

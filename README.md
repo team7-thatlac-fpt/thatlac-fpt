@@ -56,7 +56,7 @@ Stop with `Ctrl + C`.
 | `npm test` | unit + API tests (uses its own `test.db`) |
 | `npm run test:e2e` | Playwright end-to-end test; first time run `npx playwright install chromium` |
 
-## API (US-01 to US-03)
+## API (US-01 to US-04)
 | Method | Path | Result |
 |--------|------|--------|
 | GET | `/api/found-items?q=&category=&status=` | 200, list (newest first). All filters are optional; `q` ignores case and Vietnamese diacritics. 400 for an unknown category or status |
@@ -64,6 +64,7 @@ Stop with `Ctrl + C`.
 | POST | `/api/found-items` | 201, or 400 `{ "error": "..." }` |
 | PUT | `/api/found-items/:id` | 200, 400 or 404 |
 | DELETE | `/api/found-items/:id` | 204 or 404 |
+| POST | `/api/found-items/:id/return` | 200 item with status `returned`; 404; 409 if already returned |
 | POST | `/api/found-items/:id/claims` | body `{ claimantName, claimantContact, answer }`. 200 `{ finderName, finderContact, keptAt }`; 403 wrong answer; 429 after 3 wrong tries; 409 already returned |
 
 `finderContact` is returned only by a successful claim. The verification answer and its hash are never returned.

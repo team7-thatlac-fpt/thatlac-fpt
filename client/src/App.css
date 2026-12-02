@@ -218,3 +218,14 @@ textarea {
     align-items: stretch;
   }
 }
+
+.show-returned {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+  color: var(--muted);
+}
+.show-returned input {
+  width: auto;
+}

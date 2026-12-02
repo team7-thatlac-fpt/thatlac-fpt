@@ -62,19 +62,26 @@ export const createFoundItemSchema = z.object({
 
 // The API never sends the contact or the answer back, so on edit an empty value
 // means "keep the current one".
-export const updateFoundItemSchema = z.object({
-  ...foundItemFields,
-  finderContact: z
-    .string({ error: 'Finder contact must be text' })
-    .trim()
-    .max(100, 'Finder contact must be at most 100 characters')
-    .optional(),
-  verificationAnswer: z
-    .string({ error: 'Verification answer must be text' })
-    .trim()
-    .max(50, 'Verification answer must be at most 50 characters')
-    .optional(),
-})
+export const updateFoundItemSchema = z
+  .object({
+    ...foundItemFields,
+    finderContact: z
+      .string({ error: 'Finder contact must be text' })
+      .trim()
+      .max(100, 'Finder contact must be at most 100 characters')
+      .optional(),
+    verificationAnswer: z
+      .string({ error: 'Verification answer must be text' })
+      .trim()
+      .max(50, 'Verification answer must be at most 50 characters')
+      .optional(),
+  })
+  // Without login anyone can edit a post. If a new answer kept the old contact, a
+  // stranger could set their own answer and then claim the item to read that contact.
+  .refine((data) => !data.verificationAnswer || Boolean(data.finderContact), {
+    message: 'Enter your contact again to change the answer',
+    path: ['finderContact'],
+  })
 
 // POST /api/found-items/:id/claims (US-03)
 export const claimSchema = z.object({

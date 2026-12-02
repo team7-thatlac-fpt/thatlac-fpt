@@ -27,6 +27,8 @@ function validate(input: FoundItemInput, isEdit: boolean): string | null {
   if (input.verificationQuestion.trim().length < 5)
     return 'Verification question must be at least 5 characters'
   if (!isEdit && input.verificationAnswer.trim() === '') return 'Verification answer is required'
+  if (isEdit && input.verificationAnswer.trim() !== '' && input.finderContact.trim() === '')
+    return 'Enter your contact again to change the answer'
   return null
 }
 

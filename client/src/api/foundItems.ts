@@ -1,44 +1,29 @@
-import type { ClaimInput, ClaimResult, FoundItem, FoundItemInput, ListFilters } from '../types'
+import type { ClaimAttempt, ClaimInput, ClaimResult, FoundItem, FoundItemInput, ListFilters } from '../types'
+import { request, send } from './request'
 
 const BASE = '/api/found-items'
-
-// Throws an Error with the server's { error } message so the UI can show it.
-async function request<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, {
-    ...init,
-    headers: { 'Content-Type': 'application/json', ...init?.headers },
-  })
-  if (!res.ok) {
-    const body = (await res.json().catch(() => null)) as { error?: string } | null
-    throw new Error(body?.error ?? `Request failed (${res.status})`)
-  }
-  return (res.status === 204 ? undefined : await res.json()) as T
-}
 
 export function listFoundItems(filters: ListFilters): Promise<FoundItem[]> {
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(filters)) {
-    if (value.trim() !== '') params.set(key, value.trim())
+    if (value && value.trim() !== '') params.set(key, value.trim())
   }
   return request<FoundItem[]>(`${BASE}?${params}`)
 }
 
-export function createFoundItem(input: FoundItemInput): Promise<FoundItem> {
-  return request<FoundItem>(BASE, { method: 'POST', body: JSON.stringify(input) })
-}
+export const createFoundItem = (input: FoundItemInput) => send<FoundItem>(BASE, 'POST', input)
 
-export function updateFoundItem(id: number, input: FoundItemInput): Promise<FoundItem> {
-  return request<FoundItem>(`${BASE}/${id}`, { method: 'PUT', body: JSON.stringify(input) })
-}
+export const updateFoundItem = (id: number, input: FoundItemInput) =>
+  send<FoundItem>(`${BASE}/${id}`, 'PUT', input)
 
-export function deleteFoundItem(id: number): Promise<void> {
-  return request<void>(`${BASE}/${id}`, { method: 'DELETE' })
-}
+export const deleteFoundItem = (id: number) => send<void>(`${BASE}/${id}`, 'DELETE')
 
-export function markFoundItemReturned(id: number): Promise<FoundItem> {
-  return request<FoundItem>(`${BASE}/${id}/return`, { method: 'POST' })
-}
+export const markFoundItemReturned = (id: number) => send<FoundItem>(`${BASE}/${id}/return`, 'POST')
 
-export function claimFoundItem(id: number, input: ClaimInput): Promise<ClaimResult> {
-  return request<ClaimResult>(`${BASE}/${id}/claims`, { method: 'POST', body: JSON.stringify(input) })
-}
+export const claimFoundItem = (id: number, input: ClaimInput) =>
+  send<ClaimResult>(`${BASE}/${id}/claims`, 'POST', input)
+
+export const listClaims = (id: number) => request<ClaimAttempt[]>(`${BASE}/${id}/claims`)
+
+export const photoUrl = (item: FoundItem) =>
+  `${BASE}/${item.id}/photo?v=${encodeURIComponent(item.updatedAt)}`

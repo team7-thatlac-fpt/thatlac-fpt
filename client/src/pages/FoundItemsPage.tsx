@@ -9,25 +9,34 @@ import {
 import { FoundItemCard } from '../components/FoundItemCard'
 import { FoundItemForm } from '../components/FoundItemForm'
 import { SearchBar } from '../components/SearchBar'
-import type { Category, FoundItem, FoundItemInput } from '../types'
+import type { Category, FoundItem, FoundItemInput, User } from '../types'
 
 // Which form is open: none, the "post" form, or the edit form for one item.
 const SEARCH_DEBOUNCE_MS = 300
 
 type FormState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; item: FoundItem }
 
-export function FoundItemsPage() {
+interface Props {
+  user?: User | null
+  initialCategory?: Category | ''
+  onNeedAccount?: () => void
+  onChanged?: () => void // lets the header numbers refresh
+}
+
+export function FoundItemsPage({ user = null, initialCategory = '', onNeedAccount, onChanged }: Props) {
   const [items, setItems] = useState<FoundItem[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [form, setForm] = useState<FormState>({ mode: 'closed' })
   const [query, setQuery] = useState('')
   const [debouncedQuery, setDebouncedQuery] = useState('')
-  const [category, setCategory] = useState<Category | ''>('')
+  const [category, setCategory] = useState<Category | ''>(initialCategory)
+  const [oldestFirst, setOldestFirst] = useState(false)
   const [reloadCount, setReloadCount] = useState(0)
   const [showReturned, setShowReturned] = useState(false)
+  const [onlyMine, setOnlyMine] = useState(false)
 
-  const isFiltering = debouncedQuery.trim() !== '' || category !== ''
+  const isFiltering = debouncedQuery.trim() !== '' || category !== '' || onlyMine
 
   // Wait until the user pauses typing before asking the server.
   useEffect(() => {
@@ -37,7 +46,12 @@ export function FoundItemsPage() {
 
   useEffect(() => {
     let outdated = false // ignore answers that arrive after the filters changed again
-    listFoundItems({ q: debouncedQuery, category, status: showReturned ? '' : 'open' })
+    listFoundItems({
+      q: debouncedQuery,
+      category,
+      status: showReturned ? '' : 'open',
+      mine: onlyMine ? '1' : '',
+    })
       .then((result) => {
         if (outdated) return
         setItems(result)
@@ -52,7 +66,7 @@ export function FoundItemsPage() {
     return () => {
       outdated = true
     }
-  }, [debouncedQuery, category, showReturned, reloadCount])
+  }, [debouncedQuery, category, showReturned, onlyMine, reloadCount])
 
   async function handleCreate(input: FoundItemInput) {
     await createFoundItem(input)
@@ -62,6 +76,7 @@ export function FoundItemsPage() {
     setCategory('')
     setReloadCount((n) => n + 1)
     setForm({ mode: 'closed' })
+    onChanged?.()
   }
 
   async function handleUpdate(id: number, input: FoundItemInput) {
@@ -75,6 +90,7 @@ export function FoundItemsPage() {
     try {
       await deleteFoundItem(item.id)
       setItems((prev) => prev.filter((i) => i.id !== item.id))
+      onChanged?.()
     } catch (err) {
       window.alert(err instanceof Error ? err.message : 'Could not delete the item')
     }
@@ -86,26 +102,46 @@ export function FoundItemsPage() {
       const updated = await markFoundItemReturned(item.id)
       // Keep the card with its new badge (AC1); the next load hides it by default (AC2).
       setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)))
+      onChanged?.()
     } catch (err) {
       window.alert(err instanceof Error ? err.message : 'Could not update the item')
     }
   }
 
   return (
-    <main className="page">
+    <main className="page" id="shelf">
+      <SearchBar query={query} category={category} onQueryChange={setQuery} onCategoryChange={setCategory} />
+
       <div className="toolbar">
         <p className="count">
           {items.length} found item{items.length === 1 ? '' : 's'}
         </p>
+        <label className="check">
+          <input type="checkbox" checked={showReturned} onChange={(e) => setShowReturned(e.target.checked)} />
+          Show returned items
+        </label>
+        <label className="sort">
+          Sort
+          <select value={oldestFirst ? 'old' : 'new'} onChange={(e) => setOldestFirst(e.target.value === 'old')}>
+            <option value="new">Newest first</option>
+            <option value="old">Waiting longest</option>
+          </select>
+        </label>
+        {user && (
+          <label className="check">
+            <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} />
+            Only my posts
+          </label>
+        )}
         {form.mode === 'closed' && (
-          <button type="button" onClick={() => setForm({ mode: 'create' })}>
+          <button type="button" onClick={() => (user ? setForm({ mode: 'create' }) : onNeedAccount?.())}>
             + Post a found item
           </button>
         )}
       </div>
 
       {form.mode === 'create' && (
-        <FoundItemForm onSubmit={handleCreate} onCancel={() => setForm({ mode: 'closed' })} />
+        <FoundItemForm finderName={user?.name} onSubmit={handleCreate} onCancel={() => setForm({ mode: 'closed' })} />
       )}
       {form.mode === 'edit' && (
         <FoundItemForm
@@ -116,21 +152,6 @@ export function FoundItemsPage() {
         />
       )}
 
-      <SearchBar
-        query={query}
-        category={category}
-        onQueryChange={setQuery}
-        onCategoryChange={setCategory}
-      />
-      <label className="show-returned">
-        <input
-          type="checkbox"
-          checked={showReturned}
-          onChange={(e) => setShowReturned(e.target.checked)}
-        />
-        Show returned items
-      </label>
-
       {loading && <p className="muted">Loading…</p>}
       {loadError && (
         <p className="error" role="alert">
@@ -138,17 +159,20 @@ export function FoundItemsPage() {
         </p>
       )}
       {!loading && !loadError && items.length === 0 && (
-        <p className="muted">
+        <p className="empty">
           {isFiltering ? 'No items match your search' : 'No found items yet. Found something? Post it!'}
         </p>
       )}
 
-      <section className="item-list">
-        {items.map((item) => (
+      <section className="tags">
+        {(oldestFirst ? [...items].reverse() : items).map((item) => (
           <FoundItemCard
             key={item.id}
             item={item}
-            onEdit={(i) => setForm({ mode: 'edit', item: i })}
+            onEdit={(i) => {
+              setForm({ mode: 'edit', item: i })
+              window.scrollTo({ top: 0, behavior: 'smooth' })
+            }}
             onDelete={handleDelete}
             onMarkReturned={handleMarkReturned}
           />

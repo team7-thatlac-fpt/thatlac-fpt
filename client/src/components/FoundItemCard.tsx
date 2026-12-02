@@ -1,58 +1,90 @@
 import { useState } from 'react'
+import { photoUrl } from '../api/foundItems'
+import { tilt, useReveal } from '../effects'
+import { formatDate } from '../lib'
 import { categoryLabel, type FoundItem } from '../types'
+import { CategoryIcon } from './CategoryIcon'
+import { ClaimHistory } from './ClaimHistory'
 import { ClaimPanel } from './ClaimPanel'
 
 interface Props {
   item: FoundItem
-  onEdit: (item: FoundItem) => void
-  onDelete: (item: FoundItem) => void
-  onMarkReturned: (item: FoundItem) => void
-}
-
-// YYYY-MM-DD -> dd/mm/yyyy
-function formatDate(value: string): string {
-  const [year, month, day] = value.split('-')
-  return `${day}/${month}/${year}`
+  onEdit?: (item: FoundItem) => void
+  onDelete?: (item: FoundItem) => void
+  onMarkReturned?: (item: FoundItem) => void
 }
 
 export function FoundItemCard({ item, onEdit, onDelete, onMarkReturned }: Props) {
   const [claiming, setClaiming] = useState(false)
+  const [showHistory, setShowHistory] = useState(false)
+  const open = item.status === 'open'
+  const ref = useReveal<HTMLElement>()
 
   return (
-    <article className="item-card">
-      <header>
-        <h3>{item.title}</h3>
-        <span className={`badge badge-${item.status}`}>
-          {item.status === 'open' ? 'Open' : 'Returned'}
-        </span>
-      </header>
-      <p className="meta">
-        <span className="chip">{categoryLabel(item.category)}</span> Found at{' '}
-        <strong>{item.foundLocation}</strong> on {formatDate(item.foundDate)}
-      </p>
-      {item.description && <p className="description">{item.description}</p>}
-      <p className="meta">
-        Pick-up place: <strong>{item.keptAt}</strong> · Posted by {item.finderName}
-      </p>
-      <div className="card-actions">
-        {item.status === 'open' && !claiming && (
-          <button type="button" onClick={() => setClaiming(true)}>
-            Claim
-          </button>
+    <article ref={ref} className={`tag tag-${item.status} cat-${item.category}`}>
+      <div className="stub" {...tilt}>
+        {item.hasPhoto ? (
+          <img src={photoUrl(item)} alt={`Photo of ${item.title}`} loading="lazy" />
+        ) : (
+          <CategoryIcon category={item.category} />
         )}
-        {item.status === 'open' && (
-          <button type="button" className="secondary" onClick={() => onMarkReturned(item)}>
-            Mark as returned
-          </button>
-        )}
-        <button type="button" className="secondary" onClick={() => onEdit(item)}>
-          Edit
-        </button>
-        <button type="button" className="danger" onClick={() => onDelete(item)}>
-          Delete
-        </button>
+        <span className="tag-number">No. {String(item.id).padStart(4, '0')}</span>
       </div>
-      {claiming && item.status === 'open' && <ClaimPanel item={item} onClose={() => setClaiming(false)} />}
+      <div className="body">
+        <header>
+          <h3>{item.title}</h3>
+          <span className={`badge badge-${item.status}`}>{open ? 'Open' : 'Returned'}</span>
+        </header>
+        <p className="category">{categoryLabel(item.category)}</p>
+        {item.description && <p>{item.description}</p>}
+        <dl>
+          <dt>Found</dt>
+          <dd>
+            {item.foundLocation}, {formatDate(item.foundDate)}
+          </dd>
+          <dt>Pick up at</dt>
+          <dd>{item.keptAt}</dd>
+          <dt>Posted by</dt>
+          <dd>{item.finderName}</dd>
+        </dl>
+        <div className="actions">
+          {open && !claiming && (
+            <button type="button" onClick={() => setClaiming(true)}>
+              Claim
+            </button>
+          )}
+          <a className="detail-link" href={`#item/${item.id}`}>
+            Details
+          </a>
+          {item.canManage && open && onMarkReturned && (
+            <button type="button" className="ghost" onClick={() => onMarkReturned(item)}>
+              Mark as returned
+            </button>
+          )}
+          {item.canManage && onEdit && (
+            <button type="button" className="ghost" onClick={() => onEdit(item)}>
+              Edit
+            </button>
+          )}
+          {item.canManage && (
+            <button
+              type="button"
+              className="ghost"
+              aria-expanded={showHistory}
+              onClick={() => setShowHistory((v) => !v)}
+            >
+              Who tried?
+            </button>
+          )}
+          {item.canManage && onDelete && (
+            <button type="button" className="ghost danger" onClick={() => onDelete(item)}>
+              Delete
+            </button>
+          )}
+        </div>
+        {claiming && open && <ClaimPanel item={item} onClose={() => setClaiming(false)} />}
+        {showHistory && <ClaimHistory itemId={item.id} />}
+      </div>
     </article>
   )
 }

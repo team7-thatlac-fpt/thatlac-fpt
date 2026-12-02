@@ -9,13 +9,13 @@ interface Props {
 
 export function SearchBar({ query, category, onQueryChange, onCategoryChange }: Props) {
   return (
-    <div className="search-bar" role="search">
+    <div className="search" role="search">
       <input
         type="search"
         value={query}
         maxLength={100}
         onChange={(e) => onQueryChange(e.target.value)}
-        placeholder="Search title, description or location…"
+        placeholder="Search a name, a detail or a place"
         aria-label="Search found items"
       />
       <select

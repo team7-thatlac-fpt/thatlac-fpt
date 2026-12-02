@@ -2,12 +2,17 @@ import request from 'supertest'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
 import { prisma } from '../src/lib/prisma.js'
-import { itemBody, resetDatabase } from './helpers.js'
+import { itemBody, resetDatabase, signIn } from './helpers.js'
 
 const app = createApp()
-const create = (overrides = {}) => request(app).post('/api/found-items').send(itemBody(overrides))
+let member: Awaited<ReturnType<typeof signIn>>
+const create = (overrides = {}) => member.post('/api/found-items').send(itemBody(overrides))
 
-beforeEach(resetDatabase)
+// Since US-09 posting and managing items needs an account.
+beforeEach(async () => {
+  await resetDatabase()
+  member = await signIn(app)
+})
 
 describe('US-01 manage found items', () => {
   it('AC1: creates an item with status open and lists the newest first', async () => {
@@ -28,7 +33,7 @@ describe('US-01 manage found items', () => {
 
   it('AC3: updates the location and keeps the contact that was not re-sent', async () => {
     const { body } = await create()
-    const res = await request(app)
+    const res = await member
       .put(`/api/found-items/${body.id}`)
       .send(itemBody({ foundLocation: 'Canteen', finderContact: '', verificationAnswer: '' }))
     expect(res.status).toBe(200)
@@ -38,7 +43,7 @@ describe('US-01 manage found items', () => {
 
   it('AC4: deletes the item; afterwards GET returns 404', async () => {
     const { body } = await create()
-    expect((await request(app).delete(`/api/found-items/${body.id}`)).status).toBe(204)
+    expect((await member.delete(`/api/found-items/${body.id}`)).status).toBe(204)
     const res = await request(app).get(`/api/found-items/${body.id}`)
     expect(res.status).toBe(404)
     expect(res.body).toEqual({ error: 'Found item not found' })

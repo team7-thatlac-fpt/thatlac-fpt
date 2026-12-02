@@ -16,7 +16,7 @@ export function todayInVietnam(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())
 }
 
-function requiredText(label: string, max: number) {
+export function requiredText(label: string, max: number) {
   return z
     .string({ error: `${label} is required` })
     .trim()
@@ -28,6 +28,13 @@ const isRealDate = (value: string) => {
   const date = new Date(`${value}T00:00:00Z`)
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value)
 }
+
+// A photo is sent as a data URL, already resized by the browser (US-06).
+const MAX_PHOTO_CHARS = 400_000
+const photo = z
+  .string({ error: 'Photo is invalid' })
+  .max(MAX_PHOTO_CHARS, 'Photo is too large (about 300 KB maximum)')
+  .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/, 'Photo must be a JPEG, PNG or WebP image')
 
 // Field rules and messages come from docs/PRD.md §3 (field table).
 const foundItemFields = {
@@ -58,6 +65,7 @@ export const createFoundItemSchema = z.object({
   ...foundItemFields,
   finderContact: requiredText('Finder contact', 100),
   verificationAnswer: requiredText('Verification answer', 50),
+  photo: photo.optional(),
 })
 
 // The API never sends the contact or the answer back, so on edit an empty value
@@ -75,9 +83,11 @@ export const updateFoundItemSchema = z
       .trim()
       .max(50, 'Verification answer must be at most 50 characters')
       .optional(),
+    // undefined keeps the photo, null removes it
+    photo: photo.nullable().optional(),
   })
-  // Without login anyone can edit a post. If a new answer kept the old contact, a
-  // stranger could set their own answer and then claim the item to read that contact.
+  // Defence in depth: whoever changes the secret answer must also supply the contact,
+  // so a new answer can never be used to read a contact someone else typed.
   .refine((data) => !data.verificationAnswer || Boolean(data.finderContact), {
     message: 'Enter your contact again to change the answer',
     path: ['finderContact'],
@@ -106,6 +116,8 @@ export const listQuerySchema = z.object({
     emptyToUndefined,
     z.enum(['open', 'returned'], { error: 'Status is invalid' }).optional(),
   ),
+  // mine=1 lists only the signed-in member's own posts
+  mine: z.enum(['1'], { error: 'Filter is invalid' }).optional(),
 })
 
 export const idParamSchema = z.coerce

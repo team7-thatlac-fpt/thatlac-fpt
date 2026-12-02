@@ -7,7 +7,7 @@
 Help FPT University students get lost items back: finders post found items in under a minute without exposing personal data, and only the real owner, who can answer the finder's verification question, gets the finder's contact.
 
 ## 2. Users & roles
-There is **no login in v1** (see *Out of scope*). "Finder" and "Owner" are the same kind of anonymous visitor doing different tasks.
+Since release 2 there are three roles: **Guest** (browse, claim, report), **Member** (post and manage own items) and **Admin**. The table below describes the tasks.
 
 | Role | Description | What they can do |
 |------|-------------|------------------|
@@ -79,8 +79,16 @@ Finders can attach one photo; the form warns them not to show names, student IDs
 ### US-07 (Could) – Statistics for the security office
 Number of items posted / returned per week and per category.
 
-### US-08 (Won't, this course) – Accounts, rewards, in-app chat
+### US-08 (Won't, this course) – Rewards, in-app chat
 See *Out of scope*.
+
+### Release 2 stories (built after the Must stories; they replace "no login in v1")
+- **US-09 Accounts and roles** – guests browse and claim; members post and manage their own items; admins manage everything.
+- **US-10 Report a post** – anyone reports a suspicious post; admins review the queue.
+- **US-11 Reopen** – the owner of a post puts a returned item back on the shelf.
+- **US-12 My activity** – a member sees own posts, claim results and matches.
+- **US-13 Admin tools** – moderation, role management, statistics, CSV export.
+US-05 (lost report), US-06 (photo) and US-07 (statistics) are built as well. Details: `docs/USE_CASES.md`.
 
 ## 4. Data model (first version)
 | Entity | Key fields | Relations |
@@ -104,7 +112,7 @@ One page in v1:
 - Every request body is validated on the server with zod; invalid input → 400 `{ "error": "<message>" }`.
 
 ## 7. Out of scope
-- Login and user accounts (Session 7 at the earliest). Until then anyone can edit, delete or mark an item as returned; this is a **known risk** of v1.
+- E-mail verification, password reset and login rate limiting.
 - Photo upload (moved to US-06, Should).
 - In-app chat, notifications (email, push, Zalo), rewards or payments.
 - Mobile app; a map of the campus.

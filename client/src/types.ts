@@ -61,6 +61,7 @@ export interface ClaimInput {
 }
 
 export interface ClaimResult {
+  pickupCode: string
   finderName: string
   finderContact: string
   keptAt: string

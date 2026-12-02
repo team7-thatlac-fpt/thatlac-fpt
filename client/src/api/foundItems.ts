@@ -23,6 +23,9 @@ export const markFoundItemReturned = (id: number) => send<FoundItem>(`${BASE}/${
 export const claimFoundItem = (id: number, input: ClaimInput) =>
   send<ClaimResult>(`${BASE}/${id}/claims`, 'POST', input)
 
+export const confirmHandover = (id: number, code: string) =>
+  send<{ claimantName: string; claimantContact: string }>(`${BASE}/${id}/handover`, 'POST', { code })
+
 export const listClaims = (id: number) => request<ClaimAttempt[]>(`${BASE}/${id}/claims`)
 
 export const photoUrl = (item: FoundItem) =>

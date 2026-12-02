@@ -82,3 +82,14 @@ stateDiagram-v2
 | CSV formula injection | cells are quoted and escaped |
 
 **Known limits:** no e-mail verification, no login rate limit, photos are stored in the database.
+
+## 8. How ownership is verified (and what it cannot prove)
+| Layer | What it checks | Weakness |
+|---|---|---|
+| Secret question | the claimant knows a detail not visible in the post | a weak or guessable question |
+| Guess limits | 3 per contact, 15 per item per day | a lucky guess within the limit |
+| Pick-up code | the person at the desk is the one who answered right | the code can be passed to someone else |
+| Human check at the desk | student card, proof of purchase, unlock the device | depends on the finder or guard |
+| Reports and claim history | suspicious posts and repeated wrong answers | reviewed after the fact |
+
+The system lowers the risk of a wrong hand-over; it does **not** prove identity. For valuable items (laptop, phone, wallet with money) hand them to the security office and check a student card.

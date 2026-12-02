@@ -1,7 +1,9 @@
 import { Router, type Response } from 'express'
+import { z } from 'zod'
 import type { Prisma } from '@prisma/client'
 import { hashAnswer, verifyAnswer } from '../lib/answer.js'
 import { sendValidationError } from '../lib/http.js'
+import { createPickupCode } from '../lib/pickup-code.js'
 import { prisma } from '../lib/prisma.js'
 import { normalizeText } from '../lib/text.js'
 import { canManage, requireUser, type SessionUser } from '../middleware/auth.js'
@@ -10,6 +12,7 @@ import {
   createFoundItemSchema,
   idParamSchema,
   listQuerySchema,
+  requiredText,
   updateFoundItemSchema,
 } from '../schemas/found-item.js'
 
@@ -254,10 +257,47 @@ foundItemsRouter.post('/:id/claims', async (req, res) => {
     })
   }
 
-  await prisma.claimAttempt.update({ where: { id: attempt.id }, data: { success: true } })
+  // Only this person learns the code; showing it at the desk proves they gave the right answer.
+  const pickupCode = createPickupCode()
+  await prisma.claimAttempt.update({
+    where: { id: attempt.id },
+    data: { success: true, pickupCodeHash: hashAnswer(pickupCode) },
+  })
   res.json({
+    pickupCode,
     finderName: item.finderName,
     finderContact: item.finderContact,
     keptAt: item.keptAt,
   })
+})
+
+const handoverSchema = z.object({ code: requiredText('Pick-up code', 12) })
+
+// POST /api/found-items/:id/handover – the finder types the code the claimant shows (US-14)
+foundItemsRouter.post('/:id/handover', requireUser, async (req, res) => {
+  const id = idParamSchema.safeParse(req.params.id)
+  if (!id.success) return sendValidationError(res, id.error)
+  const parsed = handoverSchema.safeParse(req.body ?? {})
+  if (!parsed.success) return sendValidationError(res, parsed.error)
+  if (!(await manageable(res, req.user!, id.data))) return
+
+  const claims = await prisma.claimAttempt.findMany({
+    where: { foundItemId: id.data, success: true, pickupCodeHash: { not: null } },
+    orderBy: { id: 'desc' },
+    take: 20,
+  })
+  const claim = claims.find((c) => verifyAnswer(parsed.data.code, c.pickupCodeHash!))
+  if (!claim) {
+    return res.status(400).json({ error: 'This code does not match any right answer for this item' })
+  }
+
+  const result = await prisma.foundItem.updateMany({
+    where: { id: id.data, status: 'open' },
+    data: { status: 'returned', returnedAt: new Date() },
+  })
+  if (result.count === 0) {
+    return res.status(409).json({ error: 'This item has already been returned' })
+  }
+  await prisma.claimAttempt.update({ where: { id: claim.id }, data: { handedOverAt: new Date() } })
+  res.json({ claimantName: claim.claimantName, claimantContact: claim.claimantContact })
 })

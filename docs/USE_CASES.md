@@ -34,3 +34,4 @@ flowchart LR
 | UC-11 | Moderate | Admin | open reports | dismiss or delete the post | non-admin 403 |
 | UC-12 | Manage roles | Admin | – | member promoted or demoted | own role 409 |
 | UC-13 | Statistics and export | Admin | – | dashboard and CSV without contacts | non-admin 403 |
+| UC-14 | Confirm hand-over | Member (owner of post) | claimant has a pick-up code | code matches a right answer, item returned | wrong code 400; already returned 409 |

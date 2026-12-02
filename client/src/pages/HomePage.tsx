@@ -3,6 +3,7 @@ import { listFoundItems, photoUrl } from '../api/foundItems'
 import { CategoryIcon } from '../components/CategoryIcon'
 import { Hero } from '../components/Hero'
 import { Reveal } from '../components/Reveal'
+import { TechTicker, TrustLayers, VerifyLab } from '../components/TechSections'
 import { CATEGORIES, categoryLabel, type FoundItem, type Stats } from '../types'
 
 const JOURNEY = [
@@ -82,12 +83,13 @@ const FAQ = [
 ]
 
 export function HomePage({ stats }: { stats: Stats | null }) {
-  const [recent, setRecent] = useState<FoundItem[]>([])
+  const [open, setOpen] = useState<FoundItem[]>([])
+  const recent = open.filter((i) => i.hasPhoto).slice(0, 18)
 
   useEffect(() => {
     listFoundItems({ q: '', category: '', status: 'open' })
-      .then((items) => setRecent(items.slice(0, 10)))
-      .catch(() => setRecent([]))
+      .then(setOpen)
+      .catch(() => setOpen([]))
   }, [])
 
   return (
@@ -112,6 +114,9 @@ export function HomePage({ stats }: { stats: Stats | null }) {
         </section>
       )}
 
+      <VerifyLab />
+      <TrustLayers />
+
       <section className="band">
         <Reveal className="band-head">
           <h2>From lost to returned in four steps</h2>
@@ -131,7 +136,7 @@ export function HomePage({ stats }: { stats: Stats | null }) {
               <a className={`shelf cat-${c.value}`} href={`#found/${c.value}`}>
                 <CategoryIcon category={c.value} />
                 <b>{categoryLabel(c.value)}</b>
-                <small>{recent.filter((r) => r.category === c.value).length} recent</small>
+                <small>{open.filter((r) => r.category === c.value).length} waiting</small>
               </a>
             </Reveal>
           ))}
@@ -170,7 +175,7 @@ export function HomePage({ stats }: { stats: Stats | null }) {
         </Reveal>
         <dl className="proof">
           {[
-            ['13', 'use cases specified'],
+            ['14', 'use cases specified'],
             ['3', 'roles enforced on the server'],
             ['50+', 'automated tests in CI'],
             ['0', 'plain-text secrets stored'],
@@ -185,6 +190,8 @@ export function HomePage({ stats }: { stats: Stats | null }) {
           Read the process and architecture
         </a>
       </section>
+
+      <TechTicker />
 
       <section className="band faq">
         <Reveal className="band-head">

@@ -120,6 +120,23 @@ textarea {
   flex-wrap: wrap;
 }
 
+.claim-panel {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border);
+}
+.claim-panel p {
+  margin: 0;
+}
+.claim-success {
+  color: var(--ok);
+}
+.claim-success button {
+  justify-self: start;
+}
+
 .search-bar {
   display: grid;
   grid-template-columns: 1fr 200px;

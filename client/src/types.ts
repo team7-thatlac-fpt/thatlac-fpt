@@ -43,6 +43,19 @@ export interface FoundItemInput {
   verificationAnswer: string
 }
 
+// Claim of an item (US-03). The finder's contact only comes back on a correct answer.
+export interface ClaimInput {
+  claimantName: string
+  claimantContact: string
+  answer: string
+}
+
+export interface ClaimResult {
+  finderName: string
+  finderContact: string
+  keptAt: string
+}
+
 // Filters of the list page (US-02). Empty values mean "no filter".
 export interface ListFilters {
   q: string

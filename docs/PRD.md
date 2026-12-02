@@ -29,7 +29,8 @@ Priority uses MoSCoW: **M**ust / **S**hould / **C**ould / **W**on't (this course
 | `finderName` | required, ≤ 50 chars | `Finder name is required` |
 | `finderContact` | required on create, ≤ 100 chars (phone, email or Zalo); never returned by list/detail, so on edit empty = keep the old contact | `Finder contact is required` |
 | `verificationQuestion` | required, 5–150 chars | `Verification question is required` |
-| `verificationAnswer` | required on create, 1–50 chars; **stored only as a hash**; on edit, empty = keep the old answer | `Verification answer is required` |
+| `verificationAnswer` | required on create, 1–50 chars; **stored only as a hash**; on edit, empty = keep the old answer. A new answer is accepted only together with a contact value, so a stranger cannot reset the answer and read the old contact | `Verification answer is required` / `Enter your contact again to change the answer` |
+| `claimantName`, `claimantContact`, `answer` (claim, US-03) | required; ≤ 50 / 100 / 50 chars | `Your name is required` / `Your contact is required` / `Answer is required` |
 
 ### US-01 (Must) – Post and manage found items
 **As a** finder, **I want** to post, edit and delete a found item, **so that** owners can see it and the list stays correct.

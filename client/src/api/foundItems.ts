@@ -1,4 +1,4 @@
-import type { FoundItem, FoundItemInput, ListFilters } from '../types'
+import type { ClaimInput, ClaimResult, FoundItem, FoundItemInput, ListFilters } from '../types'
 
 const BASE = '/api/found-items'
 
@@ -33,4 +33,8 @@ export function updateFoundItem(id: number, input: FoundItemInput): Promise<Foun
 
 export function deleteFoundItem(id: number): Promise<void> {
   return request<void>(`${BASE}/${id}`, { method: 'DELETE' })
+}
+
+export function claimFoundItem(id: number, input: ClaimInput): Promise<ClaimResult> {
+  return request<ClaimResult>(`${BASE}/${id}/claims`, { method: 'POST', body: JSON.stringify(input) })
 }

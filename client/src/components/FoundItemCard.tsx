@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { categoryLabel, type FoundItem } from '../types'
+import { ClaimPanel } from './ClaimPanel'
 
 interface Props {
   item: FoundItem
@@ -13,6 +15,8 @@ function formatDate(value: string): string {
 }
 
 export function FoundItemCard({ item, onEdit, onDelete }: Props) {
+  const [claiming, setClaiming] = useState(false)
+
   return (
     <article className="item-card">
       <header>
@@ -30,6 +34,11 @@ export function FoundItemCard({ item, onEdit, onDelete }: Props) {
         Pick-up place: <strong>{item.keptAt}</strong> · Posted by {item.finderName}
       </p>
       <div className="card-actions">
+        {item.status === 'open' && !claiming && (
+          <button type="button" onClick={() => setClaiming(true)}>
+            Claim
+          </button>
+        )}
         <button type="button" className="secondary" onClick={() => onEdit(item)}>
           Edit
         </button>
@@ -37,6 +46,7 @@ export function FoundItemCard({ item, onEdit, onDelete }: Props) {
           Delete
         </button>
       </div>
+      {claiming && <ClaimPanel item={item} onClose={() => setClaiming(false)} />}
     </article>
   )
 }

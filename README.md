@@ -31,7 +31,7 @@ npm install
 cp server/.env.example server/.env
 #    Windows PowerShell:  Copy-Item server/.env.example server/.env
 
-# 4. Create the SQLite database and apply all migrations
+# 4. Create the SQLite database and apply all migrations (run again after every git pull)
 npm run db:migrate
 ```
 
@@ -55,7 +55,7 @@ Stop with `Ctrl + C`.
 | `cd server && npx prisma studio` | browse the database in the browser |
 | `npm test` | not set up yet (Session 4) |
 
-## API (US-01, US-02)
+## API (US-01 to US-03)
 | Method | Path | Result |
 |--------|------|--------|
 | GET | `/api/found-items?q=&category=&status=` | 200, list (newest first). All filters are optional; `q` ignores case and Vietnamese diacritics. 400 for an unknown category or status |
@@ -63,8 +63,9 @@ Stop with `Ctrl + C`.
 | POST | `/api/found-items` | 201, or 400 `{ "error": "..." }` |
 | PUT | `/api/found-items/:id` | 200, 400 or 404 |
 | DELETE | `/api/found-items/:id` | 204 or 404 |
+| POST | `/api/found-items/:id/claims` | body `{ claimantName, claimantContact, answer }`. 200 `{ finderName, finderContact, keptAt }`; 403 wrong answer; 429 after 3 wrong tries; 409 already returned |
 
-`finderContact` and the verification answer are never returned by these endpoints.
+`finderContact` is returned only by a successful claim. The verification answer and its hash are never returned.
 
 ## Troubleshooting
 | Problem | Fix |

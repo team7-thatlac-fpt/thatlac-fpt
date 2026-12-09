@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { decodePhoto } from '../lib/photo.js'
 
 export const CATEGORIES = [
   'card',
@@ -34,7 +35,7 @@ const MAX_PHOTO_CHARS = 400_000
 const photo = z
   .string({ error: 'Photo is invalid' })
   .max(MAX_PHOTO_CHARS, 'Photo is too large (about 300 KB maximum)')
-  .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/, 'Photo must be a JPEG, PNG or WebP image')
+  .refine((value) => value.length <= MAX_PHOTO_CHARS && decodePhoto(value) !== null, 'Photo must be a JPEG, PNG or WebP image')
 
 // Field rules and messages come from docs/PRD.md §3 (field table).
 const foundItemFields = {

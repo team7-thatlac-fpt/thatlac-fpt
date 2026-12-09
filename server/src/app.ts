@@ -9,6 +9,10 @@ import { statsRouter } from './routes/stats.js'
 export function createApp() {
   const app = express()
   app.disable('x-powered-by')
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store')
+    next()
+  })
   app.use(express.json({ limit: '600kb' })) // room for one resized photo
 
   app.get('/api/health', (_req, res) => {
@@ -29,7 +33,7 @@ export function createApp() {
   })
 
   // Error handler: bad JSON -> 400, everything else -> 500 without leaking details.
-  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: unknown, req: Request, res: Response, _next: NextFunction) => {
     if (typeof err === 'object' && err !== null && 'type' in err && err.type === 'entity.too.large') {
       res.status(413).json({ error: 'The request is too large' })
       return
@@ -38,7 +42,7 @@ export function createApp() {
       res.status(400).json({ error: 'Request body must be valid JSON' })
       return
     }
-    console.error(err)
+    console.error('Unexpected API error', { method: req.method, route: req.route?.path })
     res.status(500).json({ error: 'Internal server error' })
   })
 

@@ -47,4 +47,4 @@ Nội dung issue, diff, ghi chú package, trang MCP và dữ liệu mô tả mó
 | `npm test` | 54 test server và 7 test client đạt trên Node 22.23.5. |
 | `npm run test:e2e` | Hai ca Chromium đạt, gồm bàn giao và màn hình tìm kiếm ở 375 px. |
 
-Chạy CI qua PR trên GitHub để xem kết quả của hai job `test` và `security`. Các kết quả trong bảng là kết quả chạy cục bộ.
+Job `security` đã chạy thành công trên bản vá ban đầu của PR #20. [Lần chạy GitHub Actions](https://github.com/team7-thatlac-fpt/thatlac-fpt/actions/runs/48242619622). Các kết quả trong bảng là kết quả chạy cục bộ.

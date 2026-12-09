@@ -7,18 +7,30 @@ export type Page = 'home' | 'found' | 'lost' | 'activity' | 'process' | 'dashboa
 export interface Route {
   page: Page
   category: Category | ''
+  query: string
   itemId: number | null // an item opened on top of the shelf
 }
 
 const PAGES: Page[] = ['home', 'found', 'lost', 'activity', 'process', 'dashboard']
 
-// #found, #found/wallet, #item/12, #process …
+export function foundSearchHash(query: string, category: Category | '') {
+  const params = new URLSearchParams()
+  if (query.trim()) params.set('q', query.trim())
+  return `#found${category ? `/${category}` : ''}${params.size ? `?${params}` : ''}`
+}
+
+// #found, #found/wallet?q=vi+da, #item/12, #process …
 export function parseHash(hash: string): Route {
-  const [head = '', tail = ''] = hash.replace(/^#/, '').split('/')
-  if (head === 'item' && /^\d+$/.test(tail)) return { page: 'found', category: '', itemId: Number(tail) }
+  const fragment = hash.replace(/^#/, '')
+  const queryStart = fragment.indexOf('?')
+  const path = queryStart === -1 ? fragment : fragment.slice(0, queryStart)
+  const [head = '', tail = ''] = path.split('/')
+  if (head === 'item' && /^\d+$/.test(tail)) return { page: 'found', category: '', query: '', itemId: Number(tail) }
   const page = PAGES.includes(head as Page) ? (head as Page) : 'home'
-  const category = CATEGORIES.some((c) => c.value === tail) ? (tail as Category) : ''
-  return { page, category, itemId: null }
+  const category = page === 'found' && CATEGORIES.some((c) => c.value === tail) ? (tail as Category) : ''
+  const params = new URLSearchParams(queryStart === -1 ? '' : fragment.slice(queryStart + 1))
+  const query = page === 'found' ? (params.get('q') ?? '').trim().slice(0, 100) : ''
+  return { page, category, query, itemId: null }
 }
 
 // Follows the address bar and cross-fades between pages where the browser can.

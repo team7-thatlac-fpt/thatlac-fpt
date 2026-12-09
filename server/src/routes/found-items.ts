@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { Prisma } from '@prisma/client'
 import { hashAnswer, verifyAnswer } from '../lib/answer.js'
 import { sendValidationError } from '../lib/http.js'
+import { decodePhoto } from '../lib/photo.js'
 import { createPickupCode } from '../lib/pickup-code.js'
 import { prisma } from '../lib/prisma.js'
 import { normalizeText } from '../lib/text.js'
@@ -102,12 +103,12 @@ foundItemsRouter.get('/:id/photo', async (req, res) => {
   const id = idParamSchema.safeParse(req.params.id)
   if (!id.success) return sendValidationError(res, id.error)
   const photo = await prisma.itemPhoto.findUnique({ where: { foundItemId: id.data } })
-  if (!photo) return res.status(404).json({ error: 'Photo not found' })
-  const [meta, data] = photo.dataUrl.split(',')
-  res.setHeader('Content-Type', meta.slice('data:'.length, meta.indexOf(';')))
+  const image = photo ? decodePhoto(photo.dataUrl) : null
+  if (!image) return res.status(404).json({ error: 'Photo not found' })
+  res.type(image.contentType)
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader('Cache-Control', 'no-cache')
-  res.send(Buffer.from(data, 'base64'))
+  res.end(image.bytes)
 })
 
 // POST /api/found-items – members and admins

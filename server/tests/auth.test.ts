@@ -31,9 +31,14 @@ describe('US-09 accounts', () => {
     expect(wrong.headers['set-cookie']).toBeUndefined()
   })
 
-  it('logout ends the session', async () => {
+  it('keeps account responses and logout out of HTTP caches', async () => {
     const agent = await signIn(app)
-    expect((await agent.post('/api/auth/logout')).status).toBe(204)
+    const profile = await agent.get('/api/auth/me')
+    expect(profile.headers['cache-control']).toBe('no-store')
+    expect(profile.body.user).toMatchObject({ email: 'triet@example.com' })
+    const logout = await agent.post('/api/auth/logout')
+    expect(logout.status).toBe(204)
+    expect(logout.headers['cache-control']).toBe('no-store')
     expect((await agent.get('/api/auth/me')).body.user).toBeNull()
   })
 

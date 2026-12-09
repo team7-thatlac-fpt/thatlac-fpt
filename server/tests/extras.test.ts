@@ -16,6 +16,7 @@ describe('US-06 photo', () => {
     const created = await owner.post('/api/found-items').send(itemBody({ photo: png }))
     expect(created.body.hasPhoto).toBe(true)
     const image = await request(app).get(`/api/found-items/${created.body.id}/photo`)
+    expect(image.headers['x-content-type-options']).toBe('nosniff')
     expect(image.headers['content-type']).toBe('image/png')
     const updated = await owner.put(`/api/found-items/${created.body.id}`).send(itemBody({ photo: null }))
     expect(updated.body.hasPhoto).toBe(false)

@@ -1,16 +1,17 @@
-import { createHmac, timingSafeEqual } from 'node:crypto'
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import type { Request, Response } from 'express'
 
 const COOKIE = 'session'
 const MAX_AGE_SECONDS = 60 * 60 * 24 * 7
+const localSecret = randomBytes(32)
 
 const isProduction = () => process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL)
 
-function secret(): string {
+function secret(): string | Buffer {
   const value = process.env.SESSION_SECRET
   if (value && value.length >= 32) return value
   if (isProduction()) throw new Error('SESSION_SECRET (32+ characters) is required in production')
-  return 'local-development-secret-not-for-production'
+  return localSecret
 }
 
 const sign = (payload: string) => createHmac('sha256', secret()).update(payload).digest('base64url')

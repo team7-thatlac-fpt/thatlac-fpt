@@ -76,8 +76,8 @@
 |---|---|
 | 1. Tái hiện | Triệu chứng: Gửi `Promise.all` 10 request `POST /api/found-items/:id/flags` trên bài chưa có report → cả 10 trả `201`, DB lưu `10` flag mở (giới hạn UC-04 là `5`). Test đỏ `server/tests/peer-review.test.ts:40-51` (`3aae0e8`). |
 | 2. Khoanh vùng | `server/src/routes/community.ts:42-60` (`itemExtrasRouter.post('/:id/flags')`). |
-| 3. Giả thuyết | `itemFlag.count` và `itemFlag.create` là 2 query độc lập không có khóa, nên các request song song đều đọc `open = 0` trước khi request nào kịp insert → **Xác nhận**. |
-| 4. Sửa | Commit `fe7563d`: chạy trong `prisma.$transaction`, thực hiện `UPDATE "FoundItem" SET "id" = "id" WHERE "id" = ${id.data}` để khóa bài đăng trước khi đếm `open` và tạo `itemFlag` (trả `429` nếu `open >= 5`). |
+| 3. Giả thuyết | **Giả thuyết ban đầu (gây timeout ở CI Linux):** Bọc `UPDATE "FoundItem"` trong `prisma.$transaction` chạy ổn trên Windows nhưng khi chạy 10 request `Promise.all` trên SQLite của GitHub Actions Ubuntu 2-vCPU, các interactive transaction tranh chấp connection pool và write lock SQLite (`5000ms` timeout, lỗi `Unexpected API error`). **Giả thuyết sau điều chỉnh:** Dùng đúng mẫu insert-trước-rồi-đếm (`itemFlag.create` → `count` các flag có `id < flag.id`) như `POST /claims`, không giữ lock dài qua transaction → **Xác nhận**. |
+| 4. Sửa | Commit `fe7563d` và bản vá CI `d102c0d` (`server/src/routes/community.ts:49-59`): tạo `itemFlag` trước, đếm số flag mở có `id < flag.id`; nếu `>= 5` thì xóa flag vừa tạo và trả `429`. |
 | 5. Hồi quy | `stores at most 5 open reports for 10 parallel requests` xanh với đúng `5×201`, `5×429`, tổng DB `5` flag mở. |
 
 *Thời gian ước tính:* ~8 phút.
@@ -115,4 +115,5 @@
 ## Ghi chú về các trường hợp giả thuyết ban đầu sai
 
 1. **Bug 3 (`global-setup.ts`):** Môi trường dev (Windows 11 / Node `22.19.0`) không tái hiện được `Schema engine error`, nên ban đầu dễ nghi do máy reviewer khác cấu hình; nhờ đọc kỹ dữ kiện cô lập trên Node `22.16.0` (tạo sẵn file rỗng thì pass) mới xác nhận `rmSync` xóa file làm Prisma Schema Engine lỗi ở một số phiên bản Node/Windows.
-2. **Bug 6 (`handover` sau `reopen`):** Ý định ban đầu chỉ thêm `handedOverAt: null` vào điều kiện tìm mã sẽ vô tình biến phản hồi `409` ("This item has already been returned") thành `400` ("does not match"), nên phải thêm bước kiểm tra `status === 'returned'` trước khi tìm mã chưa dùng.
+2. **Bug 5 (`POST /flags` trên Ubuntu CI):** Bọc `UPDATE "FoundItem"` trong `prisma.$transaction` pass trên Windows nhưng gây timeout `5000ms` và `Unexpected API error` trên runner Ubuntu 2-vCPU của GitHub Actions khi 10 request mở transaction cùng lúc trên SQLite; đổi sang mẫu `create` trước rồi đếm `id < flag.id` mới pass ổn định trên cả Windows lẫn Linux CI.
+3. **Bug 6 (`handover` sau `reopen`):** Ý định ban đầu chỉ thêm `handedOverAt: null` vào điều kiện tìm mã sẽ vô tình biến phản hồi `409` ("This item has already been returned") thành `400` ("does not match"), nên phải thêm bước kiểm tra `status === 'returned'` trước khi tìm mã chưa dùng.

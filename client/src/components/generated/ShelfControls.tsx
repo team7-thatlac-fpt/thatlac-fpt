@@ -50,8 +50,8 @@ export function ShelfControls(props: Props) {
           </select>
         </div>
         <div className="shelf-layout" role="group" aria-label="Result layout">
-          <button type="button" aria-pressed={!props.cards} onClick={() => props.onLayoutChange(false)}>List</button>
-          <button type="button" aria-pressed={props.cards} onClick={() => props.onLayoutChange(true)}>Cards</button>
+          <button type="button" className="outline" aria-pressed={!props.cards} onClick={() => props.onLayoutChange(false)}>List</button>
+          <button type="button" className="outline" aria-pressed={props.cards} onClick={() => props.onLayoutChange(true)}>Cards</button>
         </div>
       </div>
     </div>

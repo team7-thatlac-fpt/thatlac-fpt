@@ -46,16 +46,16 @@ itemExtrasRouter.post('/:id/flags', async (req, res) => {
   if (!parsed.success) return sendValidationError(res, parsed.error)
   if (!(await findItem(id.data))) return res.status(404).json({ error: 'Found item not found' })
 
-  const accepted = await prisma.$transaction(async (tx) => {
-    // Writing to the post first makes reports for the same post queue up (the database write lock
-    // on SQLite, a row lock on PostgreSQL), so the count below also sees the reports sent a moment ago.
-    await tx.$executeRaw`UPDATE "FoundItem" SET "id" = "id" WHERE "id" = ${id.data}`
-    const open = await tx.itemFlag.count({ where: { foundItemId: id.data, resolved: false } })
-    if (open >= MAX_OPEN_FLAGS_PER_ITEM) return false
-    await tx.itemFlag.create({ data: { foundItemId: id.data, reason: parsed.data.reason } })
-    return true
+  // Save first, then count earlier open flags (same pattern as claims): parallel requests see the
+  // preceding rows and are never dropped on SQLite lock/pool contention.
+  const flag = await prisma.itemFlag.create({ data: { foundItemId: id.data, reason: parsed.data.reason } })
+  const earlierOpen = await prisma.itemFlag.count({
+    where: { foundItemId: id.data, resolved: false, id: { lt: flag.id } },
   })
-  if (!accepted) return res.status(429).json({ error: 'This post is already waiting for review' })
+  if (earlierOpen >= MAX_OPEN_FLAGS_PER_ITEM) {
+    await prisma.itemFlag.delete({ where: { id: flag.id } })
+    return res.status(429).json({ error: 'This post is already waiting for review' })
+  }
   res.status(201).json({ ok: true })
 })
 

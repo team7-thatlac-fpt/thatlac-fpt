@@ -14,7 +14,7 @@ Ngày kiểm tra 09/12/2026. Baseline là nhánh giao diện của nhóm tại P
 | npm audit | Hai advisory mức cao trong `deepmerge-ts` và `effect`. `@prisma/config` và `prisma` được tính thành hai cảnh báo lan truyền. | `package-lock.json`, cây dependency phục vụ Prisma CLI | Cao theo registry. Rủi ro được xác định trong CLI/cấu hình, API sử dụng `@prisma/client`. | F5. Ghim các phiên bản đã vá trong phạm vi `@prisma/config`. |
 | Semgrep toàn repo | `detect-child-process` ở script triển khai Vercel | `scripts/vercel-build.mjs:6` | Dương tính giả đối với command injection qua request. Mọi lệnh gọi `run` đều là hằng số hoặc dùng đường dẫn schema cố định. Biến URL chỉ vào môi trường tiến trình con. | Giữ nguyên script hiện có. Job chặn phát hiện trên `client`, `server`, `api` và `.github`. |
 | Peer review (PR #10) | Hai admin hạ quyền nhau đồng thời khiến hệ thống còn `0` admin | `server/src/routes/community.ts:145-166` | Cao (khóa toàn bộ quyền quản trị/moderation) | F6. Bọc thay đổi role trong `prisma.$transaction`, khóa các dòng admin trước rồi kiểm tra lại quyền người gọi bên trong transaction (`403` nếu vừa bị hạ). |
-| Peer review (PR #10) | Kiểm tra giới hạn 5 báo cáo mở (`count` rồi `create`) bị race khi gửi song song | `server/src/routes/community.ts:42-60` | Trung bình (bypass giới hạn UC-04 bằng `Promise.all`) | F7. Khóa dòng `FoundItem` trong `prisma.$transaction` trước khi đếm và tạo `itemFlag` (`429` từ báo cáo thứ 6). |
+| Peer review (PR #10) | Kiểm tra giới hạn 5 báo cáo mở (`count` rồi `create`) bị race khi gửi song song | `server/src/routes/community.ts:42-60` | Trung bình (bypass giới hạn UC-04 bằng `Promise.all`) | F7. Ghi `itemFlag` trước rồi đếm các flag mở có `id < flag.id`; nếu `>= 5` thì xóa và trả `429` (không deadlock SQLite dưới tải song song). |
 | Peer review (PR #11) | Mã nhận đồ dùng lại được sau `handover → reopen` và không tiêu thụ cùng transaction | `server/src/routes/found-items.ts:294-332` | Cao (trái quy tắc one-time pick-up code US-14) | F8. Lọc `handedOverAt: null`, kiểm tra `status === 'returned'` trước để giữ `409`, rồi cập nhật trạng thái và `handedOverAt` trong cùng transaction. |
 | Peer review (PR #11) | `handover` chỉ tìm `take: 20` mã mới nhất trong khi `claims` cấp không giới hạn | `server/src/routes/found-items.ts:26, 265-282, 307-313` | Trung bình (mã hợp lệ thứ 1 bị từ chối `400` sau 21 claim đúng) | F9. Giới hạn tối đa `20` mã chưa dùng đang mở trên mỗi bài (`429` nếu vượt ngưỡng) trong transaction có khóa `FoundItem`. |
 
@@ -47,23 +47,24 @@ Ngày kiểm tra 09/12/2026. Baseline là nhánh giao diện của nhóm tại P
 ### F7 · Race condition vượt giới hạn 5 báo cáo mở (Medium)
 - **Vị trí & nguồn:** `server/src/routes/community.ts:42-60`, phát hiện bởi peer review PR #10 (`NgyenKhoi`).
 - **Rủi ro:** `itemFlag.count` và `itemFlag.create` chạy rời nhau nên 10 request `POST /api/found-items/:id/flags` đồng thời qua `Promise.all` đều đọc `open = 0` và tạo cả 10 flag mở, phá vỡ giới hạn 5 báo cáo của UC-04.
-- **Trước → sau** (test đỏ `3aae0e8` → sửa `fe7563d`):
+- **Trước → sau** (test đỏ `3aae0e8` → sửa `fe7563d` & bản vá CI trên `sec/peer-review-fixes`):
 ```diff
 -  const open = await prisma.itemFlag.count({ where: { foundItemId: id.data, resolved: false } })
 -  if (open >= MAX_OPEN_FLAGS_PER_ITEM) {
 -    return res.status(429).json({ error: 'This post is already waiting for review' })
 -  }
 -  await prisma.itemFlag.create({ data: { foundItemId: id.data, reason: parsed.data.reason } })
-+  const accepted = await prisma.$transaction(async (tx) => {
-+    await tx.$executeRaw`UPDATE "FoundItem" SET "id" = "id" WHERE "id" = ${id.data}`
-+    const open = await tx.itemFlag.count({ where: { foundItemId: id.data, resolved: false } })
-+    if (open >= MAX_OPEN_FLAGS_PER_ITEM) return false
-+    await tx.itemFlag.create({ data: { foundItemId: id.data, reason: parsed.data.reason } })
-+    return true
++  const flag = await prisma.itemFlag.create({ data: { foundItemId: id.data, reason: parsed.data.reason } })
++  const earlierOpen = await prisma.itemFlag.count({
++    where: { foundItemId: id.data, resolved: false, id: { lt: flag.id } },
 +  })
++  if (earlierOpen >= MAX_OPEN_FLAGS_PER_ITEM) {
++    await prisma.itemFlag.delete({ where: { id: flag.id } })
++    return res.status(429).json({ error: 'This post is already waiting for review' })
++  }
 ```
-- **Vì sao sửa tận gốc:** Lệnh ghi vô hại lên chính dòng `FoundItem` trong transaction tạo khóa tuần tự trên bài đăng đó (SQLite write lock / PostgreSQL row lock) trước khi đếm `open`, nên mọi request song song đều thấy các báo cáo đã ghi ngay trước đó.
-- **Test đỏ → xanh:** `server/tests/peer-review.test.ts` (`stores at most 5 open reports for 10 parallel requests` — đỏ ở `3aae0e8` khi cả 10 request trả `201`; xanh ở `fe7563d` với đúng `5×201`, `5×429` và 5 bản ghi trong DB).
+- **Vì sao sửa tận gốc:** Ghi bản ghi trước rồi đếm số flag mở có `id < flag.id` (cùng mẫu đã dùng ở `POST /claims`). Mọi request song song đều nhận thứ tự `id` duy nhất; các request từ thứ 6 trở đi thấy `earlierOpen >= 5`, tự xóa bản ghi vừa chèn và trả `429`. Cách này chạy ổn định trên cả PostgreSQL lẫn SQLite trong CI Ubuntu (tránh tranh chấp/timeout pool của `prisma.$transaction` trên SQLite khi 10 kết nối ghi cùng lúc).
+- **Test đỏ → xanh:** `server/tests/peer-review.test.ts` (`stores at most 5 open reports for 10 parallel requests` — đỏ ở `3aae0e8` khi cả 10 request trả `201`; xanh với đúng `5×201`, `5×429` và 5 bản ghi trong DB).
 
 ### F8 · Mã nhận đồ dùng một lần bị tái sử dụng sau reopen (High)
 - **Vị trí & nguồn:** `server/src/routes/found-items.ts:294-332`, phát hiện bởi peer review PR #11 (`NgyenKhoi`).

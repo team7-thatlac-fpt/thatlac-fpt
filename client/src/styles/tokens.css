@@ -1,0 +1,30 @@
+:root {
+  --shelf-primary: #243b72;
+  --shelf-accent: #9d3517;
+  --shelf-ink: #18243b;
+  --shelf-muted: #45546e;
+  --shelf-line: #9aa8be;
+  --shelf-surface: #fff;
+  --shelf-subtle: #eef3fa;
+  --shelf-on-primary: #fff;
+  --shelf-title: clamp(2rem, 1.5rem + 2vw, 3rem);
+  --shelf-heading: 1.125rem;
+  --shelf-body: 1rem;
+  --shelf-space-1: 0.25rem;
+  --shelf-space-2: 0.5rem;
+  --shelf-space-3: 0.75rem;
+  --shelf-space-4: 1rem;
+  --shelf-space-5: 1.5rem;
+  --shelf-space-6: 2rem;
+}
+
+:root[data-theme='dark'] {
+  --shelf-primary: #b9d2ff;
+  --shelf-accent: #ffb392;
+  --shelf-ink: #eef3ff;
+  --shelf-muted: #bdc8de;
+  --shelf-line: #7284a4;
+  --shelf-surface: #171f33;
+  --shelf-subtle: #202c46;
+  --shelf-on-primary: #172741;
+}

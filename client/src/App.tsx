@@ -17,6 +17,7 @@ import './v4.css'
 import './v5.css'
 import './auth.css'
 import './theme.css'
+import './styles/shelf.css'
 
 const ROLE_LABEL = { member: 'Member', admin: 'Admin' }
 
@@ -102,8 +103,8 @@ function App() {
         {page === 'home' && <HomePage stats={stats} />}
         {page === 'found' && (
           <>
-            <section className="page-banner">
-              <h1>The shelf</h1>
+            <section className="page-banner shelf-banner">
+              <h1>Found items</h1>
               <p>
                 {stats ? `${stats.open} items waiting for their owner, ${stats.returned} already returned.` : 'Items waiting for their owner.'}
               </p>

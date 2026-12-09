@@ -8,7 +8,7 @@ import {
 } from '../api/foundItems'
 import { FoundItemCard } from '../components/FoundItemCard'
 import { FoundItemForm } from '../components/FoundItemForm'
-import { SearchBar } from '../components/SearchBar'
+import { ShelfControls } from '../components/generated/ShelfControls'
 import { foundSearchHash } from '../router'
 import type { Category, FoundItem, FoundItemInput, User } from '../types'
 
@@ -39,6 +39,7 @@ export function FoundItemsPage({ user = null, initialCategory = '', initialQuery
   const [reloadCount, setReloadCount] = useState(0)
   const [showReturned, setShowReturned] = useState(false)
   const [onlyMine, setOnlyMine] = useState(false)
+  const [cards, setCards] = useState(false)
   const [shareStatus, setShareStatus] = useState('')
 
   const isFiltering = debouncedQuery.trim() !== '' || category !== '' || onlyMine
@@ -125,11 +126,31 @@ export function FoundItemsPage({ user = null, initialCategory = '', initialQuery
   }
 
   return (
-    <main className="page" id="shelf">
-      <SearchBar query={query} category={category} onQueryChange={setQuery} onCategoryChange={setCategory} />
+    <main className="page found-shelf" id="shelf">
+      <ShelfControls
+        query={query}
+        category={category}
+        showReturned={showReturned}
+        oldestFirst={oldestFirst}
+        onlyMine={onlyMine}
+        signedIn={Boolean(user)}
+        cards={cards}
+        onQueryChange={(value) => {
+          setQuery(value)
+          setShareStatus('')
+        }}
+        onCategoryChange={(value) => {
+          setCategory(value)
+          setShareStatus('')
+        }}
+        onShowReturnedChange={setShowReturned}
+        onSortChange={setOldestFirst}
+        onOnlyMineChange={setOnlyMine}
+        onLayoutChange={setCards}
+      />
 
       {(query.trim() || category) && (
-        <div className="actions">
+        <div className="shelf-share actions">
           <a className="detail-link" href={foundSearchHash(query, category)}>Open search link</a>
           <button type="button" className="ghost" onClick={copySearchLink}>Copy search link</button>
           <span role="status">{shareStatus}</span>
@@ -137,26 +158,11 @@ export function FoundItemsPage({ user = null, initialCategory = '', initialQuery
       )}
 
       <div className="toolbar">
-        <p className="count">
-          {items.length} found item{items.length === 1 ? '' : 's'}
-        </p>
-        <label className="check">
-          <input type="checkbox" checked={showReturned} onChange={(e) => setShowReturned(e.target.checked)} />
-          Show returned items
-        </label>
-        <label className="sort">
-          Sort
-          <select value={oldestFirst ? 'old' : 'new'} onChange={(e) => setOldestFirst(e.target.value === 'old')}>
-            <option value="new">Newest first</option>
-            <option value="old">Waiting longest</option>
-          </select>
-        </label>
-        {user && (
-          <label className="check">
-            <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} />
-            Only my posts
-          </label>
-        )}
+        <h2 className="count">
+          <span role="status" aria-atomic="true">
+            {loading ? 'Loading…' : loadError ? 'Search results' : `${items.length} found item${items.length === 1 ? '' : 's'}`}
+          </span>
+        </h2>
         {form.mode === 'closed' && (
           <button type="button" onClick={() => (user ? setForm({ mode: 'create' }) : onNeedAccount?.())}>
             + Post a found item
@@ -176,7 +182,6 @@ export function FoundItemsPage({ user = null, initialCategory = '', initialQuery
         />
       )}
 
-      {loading && <p className="muted">Loading…</p>}
       {loadError && (
         <p className="error" role="alert">
           Could not load items: {loadError}
@@ -188,7 +193,7 @@ export function FoundItemsPage({ user = null, initialCategory = '', initialQuery
         </p>
       )}
 
-      <section className="tags">
+      <section className={cards ? 'tags shelf-results' : 'tags shelf-results shelf-results-list'} aria-label="Found item results">
         {(oldestFirst ? [...items].reverse() : items).slice(0, limit).map((item) => (
           <FoundItemCard
             key={item.id}

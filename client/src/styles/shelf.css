@@ -7,9 +7,11 @@
 }
 
 :root[data-theme] .shelf-banner p { color: var(--shelf-muted); }
+:root[data-theme] .topbar .who em { color: var(--shelf-muted); }
 .shelf-banner h1 { font-size: var(--shelf-title); }
-.shelf { font-size: var(--shelf-body); }
-.shelf :focus-visible {
+.found-shelf { font-size: var(--shelf-body); }
+.found-shelf .count { font-size: var(--shelf-heading); }
+.found-shelf :focus-visible {
   outline: 3px solid var(--shelf-accent);
   outline-offset: 3px;
 }
@@ -57,13 +59,14 @@
   background: var(--shelf-surface);
   color: var(--shelf-primary);
 }
-:root[data-theme] .shelf :is(.shelf-layout button[aria-pressed='true'], .toolbar > button, .tag .actions button:not(.ghost)) {
+:root[data-theme] .found-shelf :is(.shelf-layout button[aria-pressed='true'], .toolbar > button, .tag .actions button:not(.ghost)) {
   background: var(--shelf-primary);
   color: var(--shelf-on-primary);
   box-shadow: none;
 }
 .shelf-share { margin-top: var(--shelf-space-3); align-items: center; }
 .shelf-results .tag h3 { font-size: var(--shelf-heading); overflow-wrap: anywhere; }
+.shelf-results .tag .body header { gap: var(--shelf-space-3); }
 .shelf-results .tag:focus-within { opacity: 1; transform: none; }
 .shelf-results-list { grid-template-columns: minmax(0, 1fr); gap: var(--shelf-space-4); }
 .shelf-results-list .tag {

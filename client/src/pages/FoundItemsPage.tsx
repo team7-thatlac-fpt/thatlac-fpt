@@ -11,7 +11,6 @@ import { FoundItemForm } from '../components/FoundItemForm'
 import { ShelfControls } from '../components/generated/ShelfControls'
 import { foundSearchHash } from '../router'
 import type { Category, FoundItem, FoundItemInput, User } from '../types'
-import '../styles/shelf.css'
 
 // Which form is open: none, the "post" form, or the edit form for one item.
 const SEARCH_DEBOUNCE_MS = 300
@@ -127,7 +126,7 @@ export function FoundItemsPage({ user = null, initialCategory = '', initialQuery
   }
 
   return (
-    <main className="page shelf" id="shelf">
+    <main className="page found-shelf" id="shelf">
       <ShelfControls
         query={query}
         category={category}
@@ -136,8 +135,14 @@ export function FoundItemsPage({ user = null, initialCategory = '', initialQuery
         onlyMine={onlyMine}
         signedIn={Boolean(user)}
         cards={cards}
-        onQueryChange={(value) => { setQuery(value); setShareStatus('') }}
-        onCategoryChange={(value) => { setCategory(value); setShareStatus('') }}
+        onQueryChange={(value) => {
+          setQuery(value)
+          setShareStatus('')
+        }}
+        onCategoryChange={(value) => {
+          setCategory(value)
+          setShareStatus('')
+        }}
         onShowReturnedChange={setShowReturned}
         onSortChange={setOldestFirst}
         onOnlyMineChange={setOnlyMine}
@@ -153,9 +158,11 @@ export function FoundItemsPage({ user = null, initialCategory = '', initialQuery
       )}
 
       <div className="toolbar">
-        <p className="count" role="status" aria-atomic="true">
-          {loading ? 'Loading…' : loadError ? '' : `${items.length} found item${items.length === 1 ? '' : 's'}`}
-        </p>
+        <h2 className="count">
+          <span role="status" aria-atomic="true">
+            {loading ? 'Loading…' : loadError ? 'Search results' : `${items.length} found item${items.length === 1 ? '' : 's'}`}
+          </span>
+        </h2>
         {form.mode === 'closed' && (
           <button type="button" onClick={() => (user ? setForm({ mode: 'create' }) : onNeedAccount?.())}>
             + Post a found item

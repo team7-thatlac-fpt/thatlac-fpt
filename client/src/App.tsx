@@ -17,6 +17,7 @@ import './v4.css'
 import './v5.css'
 import './auth.css'
 import './theme.css'
+import './styles/shelf.css'
 
 const ROLE_LABEL = { member: 'Member', admin: 'Admin' }
 

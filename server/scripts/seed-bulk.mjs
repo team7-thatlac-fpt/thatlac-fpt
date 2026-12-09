@@ -1,10 +1,10 @@
 // A large, repeatable set of made-up demo data. Runs after seed.mjs, only when the demo
 // accounts are enabled, and only once (marked by the first bulk account). Build the server first.
 import { randomBytes } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
 import { PrismaClient } from '@prisma/client'
 import { hashAnswer } from '../dist/lib/answer.js'
 import { hashPassword } from '../dist/lib/password.js'
+import { gallery } from './demo-catalog.mjs'
 
 if (!process.env.SEED_ADMIN_PASSWORD) {
   console.info('Bulk seed skipped: demo accounts are not enabled')
@@ -59,29 +59,6 @@ const CATALOG = {
   other: [['Folding umbrella', 'Pair of glasses in a case', 'Pencil case', 'Lunch box', 'Backpack with books'],
     [['What colour is the inside?', 'red'], ['What small thing is in the side pocket?', 'a coin']]],
 }
-const COLOURS = ['black', 'blue', 'grey', 'white', 'red', 'green', 'yellow', 'brown']
-
-// Each photo carries its own title, so a picture never contradicts the text.
-const PHOTO_TITLES = {
-  card: ['Orange lanyard with a card holder', 'Grey printed lanyard', 'USB drive on a lanyard'],
-  wallet: ['Black bifold wallet with notes', 'Textured black leather wallet'],
-  electronics: ['White wireless earbuds with case', 'Earbuds in a white charging case', 'White earbuds, case open', 'Earbuds in a fabric case'],
-  keys: ['Key on a ring with a metal tag', 'Single silver key', 'Silver key with a square head'],
-  bottle: ['Black steel water bottle', 'Blue plastic sports bottle', 'Set of clear tumblers'],
-  clothing: ['Knitted grey cardigan', 'Beige knitted sweater'],
-  book: ['Lined notebook with a pencil', 'Spiral planner', 'Hardcover diary with pens', 'Squared-paper notebook'],
-}
-const readPhoto = (name) => {
-  const file = new URL(`./demo-photos/${name}.jpg`, import.meta.url)
-  return existsSync(file) ? 'data:image/jpeg;base64,' + readFileSync(file).toString('base64') : null
-}
-const gallery = Object.fromEntries(
-  Object.entries(PHOTO_TITLES).map(([category, titles]) => [
-    category,
-    titles.map((title, i) => ({ title, dataUrl: readPhoto(`${category}-${i + 1}`) })).filter((p) => p.dataUrl),
-  ]),
-)
-
 // Bulk accounts get a random password nobody knows: they exist only to own demo posts.
 const unusable = hashPassword(randomBytes(24).toString('base64url'))
 const members = await prisma.user.createManyAndReturn({
@@ -102,15 +79,16 @@ const categories = Object.keys(CATALOG)
 const pictureFor = [] // same order as rows
 const rows = Array.from({ length: ITEMS }, (_, i) => {
   const category = categories[i % categories.length]
-  const [titles, questions] = CATALOG[category]
+  const [, questions] = CATALOG[category]
   const [question, answer] = pick(questions)
-  const picture = gallery[category]?.length && random() < 0.8 ? pick(gallery[category]) : null
+  // Every item has a picture, and the picture decides the title (see demo-catalog.mjs).
+  const picture = pick(gallery[category])
   pictureFor.push(picture)
   const age = int(0, 55)
   const returned = age > 3 && random() < 0.45
   const owner = i % 24 === 0 && demo ? demo : pick(members)
   return {
-    title: picture ? picture.title : `${pick(titles)}, ${pick(COLOURS)}`,
+    title: picture.title,
     category,
     description: pick(['', '', 'Handed in by a student.', 'Found on a desk after class.', 'Left on a bench.', 'The guard keeps it in a labelled bag.']),
     foundLocation: pick(PLACES),

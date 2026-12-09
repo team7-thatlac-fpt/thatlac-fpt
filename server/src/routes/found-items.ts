@@ -110,7 +110,8 @@ foundItemsRouter.get('/:id/photo', async (req, res) => {
   if (!image) return res.status(404).json({ error: 'Photo not found' })
   res.type(image.contentType)
   res.setHeader('X-Content-Type-Options', 'nosniff')
-  res.setHeader('Cache-Control', 'no-cache')
+  // One day, not forever: a photo that has to be taken down should not linger in caches.
+  res.setHeader('Cache-Control', req.query.v ? 'public, max-age=86400, s-maxage=86400' : 'no-cache')
   res.end(image.bytes)
 })
 

@@ -9,6 +9,7 @@ import {
 import { FoundItemCard } from '../components/FoundItemCard'
 import { FoundItemForm } from '../components/FoundItemForm'
 import { SearchBar } from '../components/SearchBar'
+import { foundSearchHash } from '../router'
 import type { Category, FoundItem, FoundItemInput, User } from '../types'
 
 // Which form is open: none, the "post" form, or the edit form for one item.
@@ -20,23 +21,25 @@ type FormState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; item:
 interface Props {
   user?: User | null
   initialCategory?: Category | ''
+  initialQuery?: string
   onNeedAccount?: () => void
   onChanged?: () => void // lets the header numbers refresh
 }
 
-export function FoundItemsPage({ user = null, initialCategory = '', onNeedAccount, onChanged }: Props) {
+export function FoundItemsPage({ user = null, initialCategory = '', initialQuery = '', onNeedAccount, onChanged }: Props) {
   const [items, setItems] = useState<FoundItem[]>([])
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
   const [form, setForm] = useState<FormState>({ mode: 'closed' })
-  const [query, setQuery] = useState('')
-  const [debouncedQuery, setDebouncedQuery] = useState('')
+  const [query, setQuery] = useState(initialQuery)
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery)
   const [category, setCategory] = useState<Category | ''>(initialCategory)
   const [oldestFirst, setOldestFirst] = useState(false)
   const [limit, setLimit] = useState(PAGE_SIZE)
   const [reloadCount, setReloadCount] = useState(0)
   const [showReturned, setShowReturned] = useState(false)
   const [onlyMine, setOnlyMine] = useState(false)
+  const [shareStatus, setShareStatus] = useState('')
 
   const isFiltering = debouncedQuery.trim() !== '' || category !== '' || onlyMine
 
@@ -110,9 +113,28 @@ export function FoundItemsPage({ user = null, initialCategory = '', onNeedAccoun
     }
   }
 
+  async function copySearchLink() {
+    const url = new URL(window.location.href)
+    url.hash = foundSearchHash(query, category)
+    try {
+      await navigator.clipboard.writeText(url.href)
+      setShareStatus('Search link copied.')
+    } catch {
+      setShareStatus('Could not copy the link. Open the search link and copy the address.')
+    }
+  }
+
   return (
     <main className="page" id="shelf">
       <SearchBar query={query} category={category} onQueryChange={setQuery} onCategoryChange={setCategory} />
+
+      {(query.trim() || category) && (
+        <div className="actions">
+          <a className="detail-link" href={foundSearchHash(query, category)}>Open search link</a>
+          <button type="button" className="ghost" onClick={copySearchLink}>Copy search link</button>
+          <span role="status">{shareStatus}</span>
+        </div>
+      )}
 
       <div className="toolbar">
         <p className="count">

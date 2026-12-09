@@ -109,8 +109,9 @@ function App() {
               </p>
             </section>
             <FoundItemsPage
-              key={`${who}-${route.category}-${shelfVersion}`}
+              key={JSON.stringify([who, route.category, route.query, shelfVersion])}
               initialCategory={route.category}
+              initialQuery={route.query}
               user={user}
               onNeedAccount={needAccount}
               onChanged={refreshStats}

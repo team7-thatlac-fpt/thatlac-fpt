@@ -74,3 +74,13 @@ describe('US-04 on the found items page', () => {
     )
   })
 })
+
+it('loads the shared keyword and category on the first API request', async () => {
+  render(<FoundItemsPage initialQuery="Ví đỏ" initialCategory="wallet" />)
+  await screen.findByText('Grey hoodie')
+  expect(screen.getByRole('searchbox', { name: 'Search found items' })).toHaveValue('Ví đỏ')
+  expect(screen.getByRole('combobox', { name: 'Filter by category' })).toHaveValue('wallet')
+  const [url] = fetchMock.mock.calls[0]
+  expect(new URL(url, 'http://localhost').searchParams.get('q')).toBe('Ví đỏ')
+  expect(new URL(url, 'http://localhost').searchParams.get('category')).toBe('wallet')
+})

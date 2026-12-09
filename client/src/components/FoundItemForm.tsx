@@ -171,7 +171,8 @@ export function FoundItemForm({ initial, finderName = '', onSubmit, onCancel }: 
         {preview && (
           <div className="photo-preview">
             <img src={preview} alt="Selected" />
-            <button type="button" className="ghost danger" onClick={() => set('photo', null)}>
+            {/* null asks the server to remove a stored photo (edit only); a new post must send no photo at all */}
+            <button type="button" className="ghost danger" onClick={() => set('photo', isEdit ? null : undefined)}>
               Remove photo
             </button>
           </div>

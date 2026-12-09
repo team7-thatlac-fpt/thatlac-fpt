@@ -3,15 +3,31 @@ import { flushSync } from 'react-dom'
 
 export type Theme = 'light' | 'dark'
 
-const stored = (): Theme => (localStorage.getItem('theme') === 'dark' ? 'dark' : 'light')
+// Some browsers refuse site storage (privacy mode, blocked site data) and throw SecurityError.
+// The page must still work then: the theme just lives in memory and is not remembered.
+function stored(): Theme {
+  try {
+    return localStorage.getItem('theme') === 'dark' ? 'dark' : 'light'
+  } catch {
+    return 'light'
+  }
+}
 
-// Light and bright by default; the visitor's choice is remembered.
+function remember(theme: Theme) {
+  try {
+    localStorage.setItem('theme', theme)
+  } catch {
+    // not remembered; the current page keeps working
+  }
+}
+
+// Light and bright by default; the visitor's choice is remembered when the browser allows it.
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(stored)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
-    localStorage.setItem('theme', theme)
+    remember(theme)
   }, [theme])
 
   // The new colours spread out from the button where the browser supports it.

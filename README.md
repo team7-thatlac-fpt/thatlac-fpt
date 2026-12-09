@@ -17,7 +17,7 @@ Spec: [`docs/PRD.md`](docs/PRD.md) · Problem: [`docs/problem-statement.md`](doc
 Demo data locally (optional): set `SEED_ADMIN_PASSWORD` and `SEED_MEMBER_PASSWORD`, then `npm run seed`.
 
 ## Prerequisites
-- **Node.js 22 LTS or newer** (`node -v`) and npm 10+ (`npm -v`)
+- **Node.js 22.22.2 or newer** (24.15+ and 26+ also work; check with `node -v`) and npm 10+ (`npm -v`). The test tools (jsdom 31, undici 8) need this; older Node 22 releases still install but print `EBADENGINE` warnings, so upgrade Node first.
 - Git
 
 ## Setup (first time)

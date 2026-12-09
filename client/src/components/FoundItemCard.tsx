@@ -51,12 +51,12 @@ export function FoundItemCard({ item, onEdit, onDelete, onMarkReturned, onHandov
           <dd>{item.finderName}</dd>
         </dl>
         <div className="actions">
-          {open && !claiming && (
-            <button type="button" onClick={() => setClaiming(true)}>
+          {open && (
+            <button type="button" aria-expanded={claiming} onClick={() => setClaiming((shown) => !shown)}>
               Claim
             </button>
           )}
-          <a className="detail-link" href={`#item/${item.id}`}>
+          <a className="detail-link" href={`#item/${item.id}`} aria-label={`Details for ${item.title}`}>
             Details
           </a>
           {item.canManage && open && onHandover && (

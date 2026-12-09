@@ -56,7 +56,7 @@ test('a member posts an item, a guest claims it, the member closes it', async ({
   const code = await card.getByLabel('Your pick-up code').locator('strong').innerText()
 
   // Guest: opens the detail page, reads the timeline, reports the post
-  await card.getByRole('link', { name: 'Details' }).click()
+  await card.getByRole('link', { name: `Details for ${title}` }).click()
   const detail = page.getByRole('dialog')
   await expect(detail.getByText('Handed in and posted')).toBeVisible()
   await detail.getByRole('button', { name: 'Report this post' }).click()

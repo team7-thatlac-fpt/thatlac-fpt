@@ -50,6 +50,7 @@ docs/                      PRD, USE_CASES, ARCHITECTURE, DEMO, notes/us-XX.md
 ```
 
 ## Conventions
+- Use the tokens in `client/src/styles/tokens.css` for colors and spacing in new shelf UI.
 - REST under `/api/<entities>` – plural, lowercase, kebab-case (`/api/found-items`).
 - Validation errors: HTTP 400 `{ "error": "<message>" }`. Not found: 404. Conflict (wrong state): 409.
   Use the exact messages from the field table in `docs/PRD.md` §3.

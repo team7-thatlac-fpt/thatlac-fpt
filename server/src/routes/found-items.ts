@@ -21,6 +21,9 @@ export const foundItemsRouter = Router()
 
 const MAX_WRONG_ATTEMPTS = 3 // per contact
 const MAX_WRONG_PER_ITEM_PER_DAY = 15 // so inventing new contacts does not help for long
+// Hand-over checks every unused code of the item, so the number of unused codes is capped:
+// a code that is handed out can always be redeemed.
+const MAX_UNUSED_PICKUP_CODES = 20
 
 // Public fields only: finderContact and answerHash are never sent (PRD US-01 AC5).
 const publicFields = {
@@ -260,10 +263,23 @@ foundItemsRouter.post('/:id/claims', async (req, res) => {
 
   // Only this person learns the code; showing it at the desk proves they gave the right answer.
   const pickupCode = createPickupCode()
-  await prisma.claimAttempt.update({
-    where: { id: attempt.id },
-    data: { success: true, pickupCodeHash: hashAnswer(pickupCode) },
+  const pickupCodeHash = hashAnswer(pickupCode)
+  const issued = await prisma.$transaction(async (tx) => {
+    // Writing to the item first makes parallel claims for it queue up, so the count below is exact.
+    await tx.$executeRaw`UPDATE "FoundItem" SET "id" = "id" WHERE "id" = ${item.id}`
+    const unused = await tx.claimAttempt.count({
+      where: { foundItemId: item.id, success: true, pickupCodeHash: { not: null }, handedOverAt: null },
+    })
+    if (unused >= MAX_UNUSED_PICKUP_CODES) return false
+    await tx.claimAttempt.update({ where: { id: attempt.id }, data: { success: true, pickupCodeHash } })
+    return true
   })
+  if (!issued) {
+    await prisma.claimAttempt.delete({ where: { id: attempt.id } })
+    return res.status(429).json({
+      error: 'This item already has too many unused pick-up codes. Please contact the security office.',
+    })
+  }
   res.json({
     pickupCode,
     finderName: item.finderName,
@@ -282,23 +298,35 @@ foundItemsRouter.post('/:id/handover', requireUser, async (req, res) => {
   if (!parsed.success) return sendValidationError(res, parsed.error)
   if (!(await manageable(res, req.user!, id.data))) return
 
+  // A returned item is a state conflict, whatever the code is: this also keeps answering 409 now that used codes are skipped.
+  const current = await prisma.foundItem.findUnique({ where: { id: id.data }, select: { status: true } })
+  if (current?.status === 'returned') {
+    return res.status(409).json({ error: 'This item has already been returned' })
+  }
+
   const claims = await prisma.claimAttempt.findMany({
-    where: { foundItemId: id.data, success: true, pickupCodeHash: { not: null } },
+    // A code works once: after a hand-over (and a reopen) the same code is not accepted again.
+    where: { foundItemId: id.data, success: true, pickupCodeHash: { not: null }, handedOverAt: null },
     orderBy: { id: 'desc' },
-    take: 20,
+    take: MAX_UNUSED_PICKUP_CODES,
   })
   const claim = claims.find((c) => verifyAnswer(parsed.data.code, c.pickupCodeHash!))
   if (!claim) {
     return res.status(400).json({ error: 'This code does not match any right answer for this item' })
   }
 
-  const result = await prisma.foundItem.updateMany({
-    where: { id: id.data, status: 'open' },
-    data: { status: 'returned', returnedAt: new Date() },
+  // Returning the item and using up the code happen together or not at all.
+  const outcome = await prisma.$transaction(async (tx) => {
+    const result = await tx.foundItem.updateMany({
+      where: { id: id.data, status: 'open' },
+      data: { status: 'returned', returnedAt: new Date() },
+    })
+    if (result.count === 0) return 'already-returned' as const
+    await tx.claimAttempt.update({ where: { id: claim.id }, data: { handedOverAt: new Date() } })
+    return 'ok' as const
   })
-  if (result.count === 0) {
+  if (outcome === 'already-returned') {
     return res.status(409).json({ error: 'This item has already been returned' })
   }
-  await prisma.claimAttempt.update({ where: { id: claim.id }, data: { handedOverAt: new Date() } })
   res.json({ claimantName: claim.claimantName, claimantContact: claim.claimantContact })
 })

@@ -46,11 +46,16 @@ itemExtrasRouter.post('/:id/flags', async (req, res) => {
   if (!parsed.success) return sendValidationError(res, parsed.error)
   if (!(await findItem(id.data))) return res.status(404).json({ error: 'Found item not found' })
 
-  const open = await prisma.itemFlag.count({ where: { foundItemId: id.data, resolved: false } })
-  if (open >= MAX_OPEN_FLAGS_PER_ITEM) {
-    return res.status(429).json({ error: 'This post is already waiting for review' })
-  }
-  await prisma.itemFlag.create({ data: { foundItemId: id.data, reason: parsed.data.reason } })
+  const accepted = await prisma.$transaction(async (tx) => {
+    // Writing to the post first makes reports for the same post queue up (the database write lock
+    // on SQLite, a row lock on PostgreSQL), so the count below also sees the reports sent a moment ago.
+    await tx.$executeRaw`UPDATE "FoundItem" SET "id" = "id" WHERE "id" = ${id.data}`
+    const open = await tx.itemFlag.count({ where: { foundItemId: id.data, resolved: false } })
+    if (open >= MAX_OPEN_FLAGS_PER_ITEM) return false
+    await tx.itemFlag.create({ data: { foundItemId: id.data, reason: parsed.data.reason } })
+    return true
+  })
+  if (!accepted) return res.status(429).json({ error: 'This post is already waiting for review' })
   res.status(201).json({ ok: true })
 })
 
@@ -144,8 +149,19 @@ adminRouter.put('/users/:id/role', async (req, res) => {
   if (!parsed.success) return sendValidationError(res, parsed.error)
   // Prevents the last admin from locking everyone out.
   if (id.data === req.user!.id) return res.status(409).json({ error: 'You cannot change your own role' })
-  const result = await prisma.user.updateMany({ where: { id: id.data }, data: { role: parsed.data.role } })
-  if (result.count === 0) return res.status(404).json({ error: 'User not found' })
+
+  const outcome = await prisma.$transaction(async (tx) => {
+    // Role changes run one after the other (write lock on SQLite, row locks on all admins on PostgreSQL).
+    // The caller is checked again inside, so an admin who was demoted a moment ago cannot demote the
+    // other one: at least the admin who is acting always stays.
+    await tx.user.updateMany({ where: { role: 'admin' }, data: { role: 'admin' } })
+    const caller = await tx.user.findUnique({ where: { id: req.user!.id }, select: { role: true } })
+    if (caller?.role !== 'admin') return 'forbidden' as const
+    const result = await tx.user.updateMany({ where: { id: id.data }, data: { role: parsed.data.role } })
+    return result.count === 0 ? ('missing' as const) : ('ok' as const)
+  })
+  if (outcome === 'forbidden') return res.status(403).json({ error: 'Admins only' })
+  if (outcome === 'missing') return res.status(404).json({ error: 'User not found' })
   res.json({ ok: true })
 })
 

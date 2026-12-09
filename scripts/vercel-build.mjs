@@ -27,4 +27,5 @@ run('npx prisma db push --skip-generate --schema ' + file, {
 run('npm run build -w server')
 run('node server/scripts/seed.mjs')
 run('node server/scripts/seed-bulk.mjs')
+run('node server/scripts/seed-photos.mjs')
 run('npm run build -w client')

@@ -1,0 +1,246 @@
+{
+  "card": [
+    {
+      "file": "card-1.jpg",
+      "title": "Orange lanyard with a card holder"
+    },
+    {
+      "file": "card-2.jpg",
+      "title": "Grey printed lanyard"
+    },
+    {
+      "file": "card-3.jpg",
+      "title": "USB drive on a lanyard"
+    },
+    {
+      "file": "card-4.jpg",
+      "title": "Blue transit card"
+    }
+  ],
+  "wallet": [
+    {
+      "file": "wallet-1.jpg",
+      "title": "Black bifold wallet with notes"
+    },
+    {
+      "file": "wallet-2.jpg",
+      "title": "Textured black leather wallet"
+    },
+    {
+      "file": "wallet-3.jpg",
+      "title": "Brown leather bifold wallet"
+    },
+    {
+      "file": "wallet-4.jpg",
+      "title": "Open brown wallet with card slots"
+    },
+    {
+      "file": "wallet-5.jpg",
+      "title": "Brown leather purse full of coins"
+    }
+  ],
+  "electronics": [
+    {
+      "file": "electronics-1.jpg",
+      "title": "White wireless earbuds with case"
+    },
+    {
+      "file": "electronics-2.jpg",
+      "title": "Earbuds in a white charging case"
+    },
+    {
+      "file": "electronics-3.jpg",
+      "title": "White earbuds, case open"
+    },
+    {
+      "file": "electronics-4.jpg",
+      "title": "Earbuds in a fabric case"
+    },
+    {
+      "file": "electronics-5.jpg",
+      "title": "Black wireless mouse with USB receiver"
+    },
+    {
+      "file": "electronics-6.jpg",
+      "title": "Black wired mouse"
+    },
+    {
+      "file": "electronics-7.jpg",
+      "title": "Black scientific calculator"
+    },
+    {
+      "file": "electronics-8.jpg",
+      "title": "White scientific calculator"
+    },
+    {
+      "file": "electronics-9.jpg",
+      "title": "Three braided phone cables"
+    },
+    {
+      "file": "electronics-10.jpg",
+      "title": "Wireless charger with USB-C cable"
+    },
+    {
+      "file": "electronics-11.jpg",
+      "title": "Black headphones with a case"
+    },
+    {
+      "file": "electronics-12.jpg",
+      "title": "Headphones left on a desk"
+    }
+  ],
+  "keys": [
+    {
+      "file": "keys-1.jpg",
+      "title": "Key on a ring with a metal tag"
+    },
+    {
+      "file": "keys-2.jpg",
+      "title": "Single silver key"
+    },
+    {
+      "file": "keys-3.jpg",
+      "title": "Silver key with a square head"
+    },
+    {
+      "file": "keys-4.jpg",
+      "title": "Padlock with three keys"
+    },
+    {
+      "file": "keys-5.jpg",
+      "title": "Brass padlock with its key"
+    },
+    {
+      "file": "keys-6.jpg",
+      "title": "Orange plastic key fob"
+    },
+    {
+      "file": "keys-7.jpg",
+      "title": "Keychain with a green tag"
+    }
+  ],
+  "bottle": [
+    {
+      "file": "bottle-1.jpg",
+      "title": "Black steel water bottle"
+    },
+    {
+      "file": "bottle-2.jpg",
+      "title": "Blue plastic sports bottle"
+    },
+    {
+      "file": "bottle-3.jpg",
+      "title": "Set of clear tumblers"
+    },
+    {
+      "file": "bottle-4.jpg",
+      "title": "Steel thermos flask with cup"
+    },
+    {
+      "file": "bottle-5.jpg",
+      "title": "Reusable cup with a cork sleeve"
+    },
+    {
+      "file": "bottle-6.jpg",
+      "title": "Dark blue ceramic mug"
+    }
+  ],
+  "clothing": [
+    {
+      "file": "clothing-1.jpg",
+      "title": "Knitted grey cardigan"
+    },
+    {
+      "file": "clothing-2.jpg",
+      "title": "Beige knitted sweater"
+    },
+    {
+      "file": "clothing-3.jpg",
+      "title": "Olive windbreaker jacket"
+    },
+    {
+      "file": "clothing-4.jpg",
+      "title": "Navy jacket with tartan lining"
+    },
+    {
+      "file": "clothing-5.jpg",
+      "title": "Red knitted scarf with pom-poms"
+    },
+    {
+      "file": "clothing-6.jpg",
+      "title": "Plaid baseball cap"
+    }
+  ],
+  "book": [
+    {
+      "file": "book-1.jpg",
+      "title": "Lined notebook with a pencil"
+    },
+    {
+      "file": "book-2.jpg",
+      "title": "Spiral planner"
+    },
+    {
+      "file": "book-3.jpg",
+      "title": "Hardcover diary with pens"
+    },
+    {
+      "file": "book-4.jpg",
+      "title": "Squared-paper notebook"
+    },
+    {
+      "file": "book-5.jpg",
+      "title": "Stack of school textbooks"
+    },
+    {
+      "file": "book-6.jpg",
+      "title": "Watercolour sketchbook"
+    }
+  ],
+  "other": [
+    {
+      "file": "other-1.jpg",
+      "title": "Folding umbrella with raindrop print"
+    },
+    {
+      "file": "other-2.jpg",
+      "title": "Orange umbrella"
+    },
+    {
+      "file": "other-3.jpg",
+      "title": "Glasses with a green case"
+    },
+    {
+      "file": "other-4.jpg",
+      "title": "Black and white pencil case"
+    },
+    {
+      "file": "other-5.jpg",
+      "title": "Orange and grey pencil case"
+    },
+    {
+      "file": "other-6.jpg",
+      "title": "Dotted felt pencil case"
+    },
+    {
+      "file": "other-7.jpg",
+      "title": "Red metal lunch box"
+    },
+    {
+      "file": "other-8.jpg",
+      "title": "Bento lunch box"
+    },
+    {
+      "file": "other-9.jpg",
+      "title": "Black backpack"
+    },
+    {
+      "file": "other-10.jpg",
+      "title": "Green canvas backpack"
+    },
+    {
+      "file": "other-11.jpg",
+      "title": "Green canvas satchel"
+    }
+  ]
+}

@@ -25,3 +25,5 @@ Chạy lại bằng `npm test -w client`. Các AC về lọc, trạng thái tr�
 ## Playwright MCP
 
 `.mcp.json` ghim bản Playwright MCP chính thức. Phiên trình duyệt cô lập, chỉ cấu hình origin localhost của app và E2E. Khởi động Claude Code từ repo, mở `/mcp` và kiểm tra `playwright`. Chạy app rồi dùng trình duyệt để tìm theo danh mục, mở liên kết tìm kiếm và chụp ảnh. Dùng tài khoản và dữ liệu thử nghiệm. [Microsoft Playwright MCP](https://github.com/microsoft/playwright-mcp)
+
+Đã kết nối Playwright MCP qua stdio và xác nhận màn hình Found items hiển thị bản ghi từ API local. Claude Code nhận diện cấu hình ở trạng thái cần duyệt trong phiên tương tác. Hai workflow được áp dụng và xác minh cục bộ. Chạy chúng trực tiếp trong Claude Code và đo thời gian trên máy thành viên thứ hai vẫn cần thực hiện.

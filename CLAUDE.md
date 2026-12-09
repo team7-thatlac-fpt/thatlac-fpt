@@ -50,7 +50,6 @@ docs/                      PRD, USE_CASES, ARCHITECTURE, DEMO, notes/us-XX.md
 ```
 
 ## Conventions
-- Use the tokens in `client/src/styles/tokens.css` for colors and spacing in new shelf UI.
 - REST under `/api/<entities>` – plural, lowercase, kebab-case (`/api/found-items`).
 - Validation errors: HTTP 400 `{ "error": "<message>" }`. Not found: 404. Conflict (wrong state): 409.
   Use the exact messages from the field table in `docs/PRD.md` §3.
@@ -59,6 +58,12 @@ docs/                      PRD, USE_CASES, ARCHITECTURE, DEMO, notes/us-XX.md
 - TypeScript strict mode. No `any` unless a comment explains why.
 - The client calls relative `/api/...` URLs; Vite proxies `/api` to the server. Never hard-code `http://localhost:3000` in the client.
 - Files: kebab-case in `server/`, PascalCase for React components.
+
+## UI rules
+- Use only the tokens in `client/src/styles/tokens.css` for colours, typography and spacing in shelf UI and new components. Do not introduce hex codes (`#...`) or arbitrary hardcoded spacing values in components or new stylesheets.
+- Every form input (`input`, `select`, `textarea`) must have a visible `<label>` (never rely on `placeholder` alone); every button must have visible text or a descriptive `aria-label`.
+- Every list page must handle `loading`, `error` (`role="alert"`), and `empty` states explicitly, distinguishing an empty dataset from empty filtered results.
+- Keep `375 px` mobile layouts free of horizontal overflow, preserve clear `:focus-visible` outlines for keyboard navigation, and provide descriptive `alt` text on all content `<img>` elements (empty `alt=""` or `aria-hidden="true"` for decorative icons).
 
 ## Deploy (Vercel)
 - Production: https://thatlac-fpt.vercel.app · `npx vercel deploy --prod` from the repo root.

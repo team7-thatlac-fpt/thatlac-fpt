@@ -54,12 +54,13 @@
 .shelf-options { margin-top: var(--shelf-space-4); }
 .shelf-filters { margin-inline-end: auto; }
 .shelf-layout button { min-height: 44px; }
-:root[data-theme] .shelf-layout button[aria-pressed='false'] {
+:root[data-theme] .found-shelf .shelf-options .shelf-layout button[aria-pressed='false'] {
   border: 1px solid var(--shelf-line);
   background: var(--shelf-surface);
   color: var(--shelf-primary);
+  box-shadow: none;
 }
-:root[data-theme] .found-shelf :is(.shelf-layout button[aria-pressed='true'], .toolbar > button, .tag .actions button:not(.ghost)) {
+:root[data-theme] .found-shelf .shelf-options .shelf-layout button[aria-pressed='true'] {
   background: var(--shelf-primary);
   color: var(--shelf-on-primary);
   box-shadow: none;
